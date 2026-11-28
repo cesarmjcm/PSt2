@@ -43,3 +43,39 @@ function filtrarFilasPorBusqueda(array $filas, $busqueda)
         return coincideTextoBusqueda(array_values($fila), $busqueda);
     }));
 }
+
+// Estados que puede tener una actividad (enum de actividad.estado) y su etiqueta.
+function estadosActividadFiltro()
+{
+    return array(
+        'pendiente'  => 'Pendiente',
+        'confirmada' => 'Confirmada',
+        'ejecutada'  => 'Ejecutada',
+        'cancelada'  => 'Cancelada',
+    );
+}
+
+// Lee ?estado= de la URL; devuelve '' si no viene o no es un estado valido.
+function obtenerFiltroEstadoActividad()
+{
+    $estado = isset($_GET['estado']) && is_string($_GET['estado']) ? strtolower(trim($_GET['estado'])) : '';
+    $validos = estadosActividadFiltro();
+    return isset($validos[$estado]) ? $estado : '';
+}
+
+// Deja solo las filas cuyo campo "estado" coincide con el estado indicado.
+function filtrarFilasPorEstado(array $filas, $estado)
+{
+    if ($estado === '') {
+        return $filas;
+    }
+
+    $resultado = array();
+    foreach ($filas as $fila) {
+        $valor = strtolower(trim((string) (isset($fila['estado']) ? $fila['estado'] : '')));
+        if ($valor === $estado) {
+            $resultado[] = $fila;
+        }
+    }
+    return $resultado;
+}
