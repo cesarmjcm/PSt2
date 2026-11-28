@@ -139,6 +139,7 @@ function puedeVisualizarMaestro($maestro)
         'nv_act',
         'espacio',
         'tipo_actividad',
+        'artista',
     ], true);
 }
 

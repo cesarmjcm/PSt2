@@ -94,11 +94,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const tipoFormularioRadios = document.querySelectorAll('input[name="tipo_formulario"]');
     const camposCompleta = document.getElementById('campos-completa');
-    const tipoUbicacionRadios = document.querySelectorAll('input[name="tipo_ubicacion"]');
-    const ubicacionBiblioteca = document.getElementById('ubicacion-biblioteca');
-    const ubicacionEspacio = document.getElementById('ubicacion-espacio');
-    const selectBiblioteca = document.getElementById('plan-biblioteca');
-    const selectEspacio = document.getElementById('plan-espacio');
 
     const toggleTipoFormulario = () => {
         if (!camposCompleta) return;
@@ -107,32 +102,9 @@ document.addEventListener('DOMContentLoaded', () => {
         camposCompleta.classList.toggle('hidden', !show);
     };
 
-    const toggleTipoUbicacion = () => {
-        const radioSeleccionado = document.querySelector('input[name="tipo_ubicacion"]:checked');
-        const tipo = radioSeleccionado ? radioSeleccionado.value : 'biblioteca';
-
-        if (ubicacionBiblioteca) {
-            ubicacionBiblioteca.classList.toggle('hidden', tipo !== 'biblioteca');
-        }
-        if (ubicacionEspacio) {
-            ubicacionEspacio.classList.toggle('hidden', tipo !== 'espacio');
-        }
-        if (selectBiblioteca) {
-            selectBiblioteca.disabled = tipo !== 'biblioteca';
-        }
-        if (selectEspacio) {
-            selectEspacio.disabled = tipo !== 'espacio';
-        }
-    };
-
     if (tipoFormularioRadios.length > 0) {
         tipoFormularioRadios.forEach((radio) => radio.addEventListener('change', toggleTipoFormulario));
         toggleTipoFormulario();
-    }
-
-    if (tipoUbicacionRadios.length > 0) {
-        tipoUbicacionRadios.forEach((radio) => radio.addEventListener('change', toggleTipoUbicacion));
-        toggleTipoUbicacion();
     }
 
     if (planFechaInput && planDiaInput) {
@@ -166,7 +138,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         toggleMunicipio();
         toggleTipoFormulario();
-        toggleTipoUbicacion();
     }
 
     const btnCargarSolicitud = document.getElementById('btnCargarSolicitud');
@@ -213,7 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const planFecha = document.getElementById('plan-fecha');
         const planHora = document.getElementById('plan-hora');
         const planParticipantes = document.getElementById('plan-participantes');
-        const planBiblioteca = document.getElementById('plan-biblioteca');
+        const planUbicacion = document.getElementById('plan-ubicacion');
         const selectMunicipio = document.getElementById('planificacion-municipios');
         const selectParroquia = document.getElementById('plan-parroquia');
         const planResponsable = document.getElementById('plan-responsable');
@@ -234,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
             planHora.value = solicitud.hora_solicitud || '';
         }
         if (planParticipantes) {
-            planParticipantes.value = solicitud.participantes || '';
+            window.seleccionarRangoParticipantes(planParticipantes, solicitud.participantes);
         }
         if (selectMunicipio && selectParroquia && solicitud.municipio_id && solicitud.parroquia_id) {
             selectMunicipio.value = String(solicitud.municipio_id);
@@ -247,16 +218,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 selectParroquia.dispatchEvent(new Event('change', { bubbles: true }));
             }
         }
-        if (planBiblioteca) {
-            const bibliotecaNombre = (solicitud.lugar || '').trim();
-            const opcionesBiblioteca = Array.from(planBiblioteca.options);
-            const bibliotecaEncontrada = opcionesBiblioteca.find(opt =>
-                opt.textContent.trim().toLowerCase() === bibliotecaNombre.toLowerCase()
-            ) || opcionesBiblioteca.find(opt => String(opt.value) === String(solicitud.id_biblioteca || ''));
+        if (planUbicacion) {
+            const bibliotecaNombre = (solicitud.lugar || '').trim().toLowerCase();
+            const bibliotecaEncontrada = Array.from(planUbicacion.options).find(opt =>
+                opt.dataset.tipo === 'biblioteca' &&
+                ((solicitud.id_biblioteca && opt.value === 'biblioteca:' + solicitud.id_biblioteca) ||
+                    (!solicitud.id_biblioteca && opt.textContent.trim().toLowerCase() === bibliotecaNombre))
+            );
 
             if (bibliotecaEncontrada) {
-                planBiblioteca.value = bibliotecaEncontrada.value;
-                planBiblioteca.dispatchEvent(new Event('change'));
+                planUbicacion.value = bibliotecaEncontrada.value;
+                planUbicacion.dispatchEvent(new Event('change', { bubbles: true }));
             }
         }
         if (planResponsable) {

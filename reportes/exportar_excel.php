@@ -99,6 +99,13 @@ $reportes = [
             ['etiqueta' => 'Descripción', 'clave' => 'descripcion'],
         ],
     ],
+    'artista' => [
+        'modelo' => 'artista.php', 'clase' => 'Artista', 'metodo' => 'mostrarArtistas', 'nombre' => 'reporte_artistas',
+        'columnas' => [
+            ['etiqueta' => 'ID', 'clave' => 'id'],
+            ['etiqueta' => 'Artista', 'clave' => 'nombre'],
+        ],
+    ],
     'actividad' => [
         'modelo' => 'actividad.php', 'clase' => 'Actividad', 'metodo' => 'mostrarActividadesCompletas', 'nombre' => 'reporte_actividades',
         'filtrar_biblioteca' => true,

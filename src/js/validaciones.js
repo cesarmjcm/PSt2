@@ -13,7 +13,6 @@ const MAXLEN_PARROQUIA = 30;
 const MAXLEN_ESPACIO = 30;
 const MAXLEN_OBJETIVO = 50;
 const MAXLEN_NIVEL_IMPACTO = 20;
-const MAX_PARTICIPANTES = 99999;
 
 function esRepetitivo(valor) {
     const v = valor.trim();
@@ -147,8 +146,7 @@ function validacionesformulario(form) {
         hora: 'editar-hora',
         municipio: 'editar-municipio',
         parroquia: 'editar-parroquia',
-        espacio: 'editar-espacio',
-        biblioteca: 'editar-biblioteca',
+        ubicacion: 'editar-ubicacion',
         comuna: 'editar-comuna',
         responsable: 'editar-responsable',
         telefono: 'editar-telefono',
@@ -164,8 +162,7 @@ function validacionesformulario(form) {
         hora: 'plan-hora',
         municipio: 'planificacion-municipios',
         parroquia: 'plan-parroquia',
-        espacio: 'plan-espacio',
-        biblioteca: 'plan-biblioteca',
+        ubicacion: 'plan-ubicacion',
         comuna: 'planificacion-comunas',
         responsable: 'plan-responsable',
         telefono: 'plan-telefono',
@@ -262,33 +259,21 @@ function validacionesformulario(form) {
         return false;
     }
 
-    const planEspacio = document.getElementById(ids.espacio);
-    const planBiblioteca = document.getElementById(ids.biblioteca);
-    // CORRECCIÓN: antes se buscaba en todo el documento, así que si el
-    // OTRO formulario (Nueva Planificación / Editar) tenía un radio
-    // marcado, esta validación podía leer el tipo_ubicacion equivocado.
-    // Se acota la búsqueda al form que se está validando.
-    const tipoUbicacionSeleccionado = form.querySelector('input[name="tipo_ubicacion"]:checked');
-    const tipoUbicacion = tipoUbicacionSeleccionado ? tipoUbicacionSeleccionado.value : 'biblioteca';
+    const selectUbicacion = document.getElementById(ids.ubicacion);
+    const tipoUbicacion = selectUbicacion && selectUbicacion.selectedOptions[0]
+        ? selectUbicacion.selectedOptions[0].dataset.tipo
+        : '';
 
-    if (tipoUbicacion === 'espacio') {
-        const espacio = planEspacio ? planEspacio.value.trim() : '';
-        if (esVacio(espacio)) {
-            mostrarAvisoFormulario('Selecciona un espacio cultural.', planEspacio, avisoId);
-            return false;
-        }
-        if (planBiblioteca) {
-            planBiblioteca.value = '';
-        }
-    } else {
-        if (!planBiblioteca || planBiblioteca.value === '') {
-            mostrarAvisoFormulario('Selecciona una biblioteca.', planBiblioteca, avisoId);
-            return false;
-        }
-        if (planEspacio) {
-            planEspacio.value = '';
-        }
+    if (!tipoUbicacion || !selectUbicacion.value) {
+        mostrarAvisoFormulario('Selecciona una biblioteca o un espacio cultural.', selectUbicacion, avisoId);
+        return false;
     }
+    const idUbicacion = selectUbicacion.value.split(':')[1];
+    document.getElementById(esEditar ? 'editar-tipo-ubicacion' : 'plan-tipo-ubicacion').value = tipoUbicacion;
+    document.getElementById(esEditar ? 'editar-biblioteca' : 'plan-biblioteca').value =
+        tipoUbicacion === 'biblioteca' ? idUbicacion : '';
+    document.getElementById(esEditar ? 'editar-espacio' : 'plan-espacio').value =
+        tipoUbicacion === 'espacio' ? idUbicacion : '';
 
     const planComunas = document.getElementById(ids.comuna);
     const comuna = planComunas ? planComunas.value.trim() : '';
@@ -348,8 +333,8 @@ function validacionesformulario(form) {
             return false;
         }
         const participantes = Number(participantesStr);
-        if (!Number.isInteger(participantes) || participantes < 0 || participantes > MAX_PARTICIPANTES) {
-            mostrarAvisoFormulario('La cantidad de participantes debe ser un número entero entre 0 y ' + MAX_PARTICIPANTES + '.', planParticipantes, avisoId);
+        if (![25, 75, 100].includes(participantes)) {
+            mostrarAvisoFormulario('Selecciona un rango estimado de participantes.', planParticipantes, avisoId);
             return false;
         }
 

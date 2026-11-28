@@ -15,6 +15,7 @@ $maestros = [
     'nv_act' => 'Niveles de impacto',
     'espacio' => 'Espacios culturales',
     'tipo_actividad' => 'Tipos de actividad',
+    'artista' => 'Artistas',
   
 ];
 
@@ -168,6 +169,9 @@ $camposPorMaestro = [
         'nombre'      => ['label' => 'Nombre', 'type' => 'text', 'maxLength' => 30, 'noNumeros' => true],
         'descripcion' => ['label' => 'Descripción', 'type' => 'text', 'maxLength' => 40, 'opcional' => true],
     ],
+    'artista' => [
+        'nombre' => ['label' => 'Nombre', 'type' => 'text', 'maxLength' => 50],
+    ],
 ];
    
 
@@ -182,6 +186,7 @@ $controladorPorMaestro = [
     'nv_act'     => '../controladores/nv_act_contr.php',
     'espacio'    => '../controladores/espacio_contr.php',
     'tipo_actividad' => '../controladores/tipo_actividad_contr.php',
+    'artista' => '../controladores/artista_contr.php',
  
 ];
 
@@ -1069,7 +1074,8 @@ foreach ($maestros as $key => $label) {
                         institucion: 'exportar_instituciones.php',
                         nv_act: 'exportar_niveles_impacto.php',
                         espacio: 'exportar_espacios.php',
-                        tipo_actividad: 'exportar_tipos_actividad.php'
+                        tipo_actividad: 'exportar_tipos_actividad.php',
+                        artista: 'exportar_artistas.php'
                     };
                     urlReporte = '../reportes/' + reportesMaestros[tablaActual];
                 }

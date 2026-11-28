@@ -34,6 +34,7 @@ CREATE TABLE `actividad` (
   `nombre` varchar(30) NOT NULL,
   `id_tipo_actividad` int(10) NOT NULL,
   `id_nivel_impacto` int(10) DEFAULT NULL,
+  `id_artista` int(10) DEFAULT NULL,
   `descripcion` text NOT NULL,
   `objetivo` varchar(50) NOT NULL,
   `participantes` int(5) NOT NULL,
@@ -766,6 +767,19 @@ INSERT INTO `tipo_actividad` (`id`, `nombre`, `Descripcion`) VALUES
 -- --------------------------------------------------------
 
 --
+-- Estructura de tabla para la tabla `artista`
+--
+
+CREATE TABLE `artista` (
+  `id` int(10) NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(50) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_artista_nombre` (`nombre`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Estructura de tabla para la tabla `usuario`
 --
 
@@ -803,6 +817,7 @@ ALTER TABLE `actividad`
   ADD KEY `id_espacio_cultural` (`id_espacio_cultural`),
   ADD KEY `id_tipo_actividad` (`id_tipo_actividad`),
   ADD KEY `actividad_ibfk_nivel` (`id_nivel_impacto`),
+  ADD KEY `actividad_ibfk_artista` (`id_artista`),
   ADD KEY `actividad_ibfk_responsable` (`responsable`),
   ADD KEY `actividad_ibfk_comuna` (`id_comuna`);
 
@@ -1023,6 +1038,7 @@ ALTER TABLE `actividad`
   ADD CONSTRAINT `actividad_ibfk_3` FOREIGN KEY (`id_tipo_actividad`) REFERENCES `tipo_actividad` (`id`),
   ADD CONSTRAINT `actividad_ibfk_comuna` FOREIGN KEY (`id_comuna`) REFERENCES `comuna` (`id`) ON DELETE SET NULL,
   ADD CONSTRAINT `actividad_ibfk_nivel` FOREIGN KEY (`id_nivel_impacto`) REFERENCES `nivel_impacto` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `actividad_ibfk_artista` FOREIGN KEY (`id_artista`) REFERENCES `artista` (`id`) ON DELETE SET NULL,
   ADD CONSTRAINT `actividad_ibfk_responsable` FOREIGN KEY (`responsable`) REFERENCES `empleado` (`id`) ON DELETE SET NULL;
 
 --

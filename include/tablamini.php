@@ -180,6 +180,7 @@ try {
                                                 data-dia="<?php echo htmlspecialchars((isset($actividad['dia_semana']) ? $actividad['dia_semana'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
                                                 data-estado="<?php echo htmlspecialchars((isset($actividad['estado']) ? $actividad['estado'] : ('confirmada')), ENT_QUOTES, 'UTF-8'); ?>"
                                                 data-nivel-impacto="<?php echo htmlspecialchars((isset($actividad['nivel_impacto']) ? $actividad['nivel_impacto'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-id-artista="<?php echo htmlspecialchars((isset($actividad['id_artista']) ? $actividad['id_artista'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
                                                 data-municipio-id="<?php echo htmlspecialchars((isset($actividad['municipio_id']) ? $actividad['municipio_id'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
                                                 data-parroquia="<?php echo htmlspecialchars((isset($actividad['parroquia']) ? $actividad['parroquia'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
                                                 data-comuna="<?php echo htmlspecialchars((isset($actividad['comuna']) ? $actividad['comuna'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
@@ -221,6 +222,7 @@ try {
                                             <p><strong>Tipo de actividad:</strong> <?php echo htmlspecialchars((isset($actividad['tipo_actividad']) ? $actividad['tipo_actividad'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>
                                             <p><strong>Participantes:</strong> <?php echo htmlspecialchars((isset($actividad['participantes']) ? $actividad['participantes'] : ('0')), ENT_QUOTES, 'UTF-8'); ?></p>
                                             <p><strong>Nivel de impacto:</strong> <?php echo htmlspecialchars((isset($actividad['nivel_impacto']) ? $actividad['nivel_impacto'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>
+                                            <p><strong>Artista:</strong> <?php echo htmlspecialchars((isset($actividad['artista']) ? $actividad['artista'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>
                                             <p><strong>Municipio:</strong> <?php echo htmlspecialchars((isset($actividad['municipio']) ? $actividad['municipio'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>
                                             <p><strong>Parroquia:</strong> <?php echo htmlspecialchars((isset($actividad['parroquia']) ? $actividad['parroquia'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>
                                             <p><strong>Comuna:</strong> <?php echo htmlspecialchars((isset($actividad['comuna']) ? $actividad['comuna'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>

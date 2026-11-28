@@ -19,6 +19,8 @@ Los botones **Exportar Excel** descargan archivos CSV con codificación UTF-8 y 
 
 Para asignar cada espacio cultural a una parroquia, respalda la base de datos y ejecuta una sola vez `db/migrations/20261116_add_parish_to_cultural_spaces.sql` sobre una base existente. La migración usa la parroquia de la actividad más reciente asociada a cada espacio; los espacios sin actividades deben asignarse desde el maestro **Espacios culturales**.
 
+Para habilitar artistas en una base de datos existente, ejecuta `db/migrations/20261128_create_artista.sql` y luego `db/migrations/20261128_add_artista_to_actividad.sql`. Los nuevos volcados de base de datos incluyen la tabla y su relación con las actividades.
+
 `version.php` muestra la versión y arquitectura de PHP atendidas por el servidor web. Elimínalo del servidor público después de comprobar la instalación.
 
 ### Rol Coordinador

@@ -283,6 +283,8 @@ class ActividadController
         $descripcion = Validador::normalizarTexto((isset($_POST['descripcion']) ? $_POST['descripcion'] : ((isset($_POST['descripcionActividad']) ? $_POST['descripcionActividad'] : ('')))));
         $objetivo = Validador::normalizarTexto((isset($_POST['objetivo']) ? $_POST['objetivo'] : ((isset($_POST['objetivoEnfoque']) ? $_POST['objetivoEnfoque'] : ('')))));
         $participantes = intval((isset($_POST['participantes']) ? $_POST['participantes'] : ((isset($_POST['cantidadParticipantes']) ? $_POST['cantidadParticipantes'] : (0)))));
+        $idArtistaRaw = trim((string) (isset($_POST['id_artista']) ? $_POST['id_artista'] : ''));
+        $idArtista = $idArtistaRaw === '' ? 0 : (Validador::esEnteroPositivo($idArtistaRaw) ? (int) $idArtistaRaw : -1);
 
         
         
@@ -322,6 +324,7 @@ class ActividadController
             'dia_semana'           => $diaSemana,
             'estado'               => $estado,
             'nivel_impacto'        => Validador::normalizarTexto((isset($_POST['nivel_impacto']) ? $_POST['nivel_impacto'] : ((isset($_POST['nivel__impacto']) ? $_POST['nivel__impacto'] : (''))))),
+            'id_artista'           => $idArtista,
             'tipo_ubicacion'       => $tipoUbicacion,
             'id_biblioteca'        => $idBiblioteca,
             'municipio_id'         => intval((isset($_POST['municipio_id']) ? $_POST['municipio_id'] : ((isset($_POST['Municipio']) ? $_POST['Municipio'] : (0))))),

@@ -7,7 +7,7 @@ require_once __DIR__ . '/../include/guardian.php';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Planificación de Actividad</title>
-    <link rel="stylesheet" href="./css/main.css?v=3">
+    <link rel="stylesheet" href="./css/main.css?v=4">
     <link rel="stylesheet" href="./css/fontawesome-all.min.css">
     <link rel="icon" type="image/png" href="./assets/icon__icey.png">
 </head>
@@ -31,6 +31,7 @@ require_once __DIR__ . '/../include/guardian.php';
                         'nv_act' => 'Niveles de impacto',
                         'espacio' => 'Espacios culturales',
                         'tipo_actividad' => 'Tipos de actividad',
+                        'artista' => 'Artistas',
                     ];
                     foreach ($menuMaestros as $maestroKey => $maestroLabel):
                         if (puedeVisualizarMaestro($maestroKey)):
@@ -56,6 +57,7 @@ require_once __DIR__ . '/../include/guardian.php';
     <script src="./js/validaciones.js"></script>
     <script src="./js/header.js?v=<?= filemtime(__DIR__ . '/js/header.js') ?>"></script>
     <script src="./js/index.js"></script>
+    <script src="./js/ubicacion_rapida.js?v=<?= filemtime(__DIR__ . '/js/ubicacion_rapida.js') ?>"></script>
     <script src="./js/reportes.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {

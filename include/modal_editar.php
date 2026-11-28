@@ -7,6 +7,7 @@ require_once __DIR__ . '/../modelos/empleado.php';
 require_once __DIR__ . '/../modelos/biblioteca.php';
 require_once __DIR__ . '/../modelos/tipo_actividad.php';
 require_once __DIR__ . '/../modelos/nv_act.php';
+require_once __DIR__ . '/../modelos/artista.php';
 
 $municipioModel = new Municipio();
 $comunaModel = new Comuna();
@@ -16,6 +17,7 @@ $empleadoModel = new Empleado();
 $bibliotecaModel = new Biblioteca();
 $tipoActividadModel = new TipoActividad();
 $nivelImpactoModel = new NivelImpacto();
+$artistaModel = new Artista();
 
 $municipios = $municipioModel->mostrarMunicipios();
 // Comunas con su parroquia y municipio (JOIN comuna -> parroquia -> municipio).
@@ -42,12 +44,13 @@ $empleados = $empleadoModel->mostrarEmpleados($idBibliotecaUsuario);
 $bibliotecas = $bibliotecaModel->mostrarBibliotecas();
 $tiposActividad = $tipoActividadModel->mostrarTipos();
 $nivelesImpacto = $nivelImpactoModel->mostrarNiveles();
+$artistas = $artistaModel->mostrarArtistas();
 ?>
 
 <section>
 
     <div id="modalEditarActividad" class="modal" style="display:none;">
-        <div class="modal-content-wrapper">
+        <div class="modal-content-wrapper activity-form-modal">
             <section class="formulario-planificacion">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
                     <h2 class="section-title" style="margin: 0;">Editar Actividad</h2>
@@ -98,8 +101,21 @@ $nivelesImpacto = $nivelImpactoModel->mostrarNiveles();
                                     <label for="editar-objetivo">Objetivo / enfoque</label>
                                     <input type="text" id="editar-objetivo" maxlength="50" name="objetivo" placeholder="Objetivo de la actividad">
 
-                                    <label for="editar-participantes">Cantidad de participantes</label>
-                                    <input type="number" id="editar-participantes" name="participantes" min="0" max="99999" placeholder="Ej. 25">
+                                    <label for="editar-artista">Artista</label>
+                                    <select id="editar-artista" name="id_artista">
+                                        <option value="">Seleccione un artista (opcional)</option>
+                                        <?php foreach ($artistas as $artista): ?>
+                                            <option value="<?= htmlspecialchars((string) $artista['id'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($artista['nombre'], ENT_QUOTES, 'UTF-8') ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+
+                                    <label for="editar-participantes">Estimación de participantes</label>
+                                    <select id="editar-participantes" name="participantes">
+                                        <option value="">Seleccione un rango</option>
+                                        <option value="25">2 a 50</option>
+                                        <option value="75">50 a 100</option>
+                                        <option value="100">100 o más</option>
+                                    </select>
 
                                     <label for="editar-nivel-impacto">Nivel de impacto</label>
                                     <select id="editar-nivel-impacto" name="nivel_impacto">
@@ -142,39 +158,6 @@ $nivelesImpacto = $nivelImpactoModel->mostrarNiveles();
                                             </select>
                                         </fieldset>
 
-                                        <fieldset>
-                                            <legend>¿Dónde se realiza?</legend>
-                                            <div style="display:flex; gap:18px; margin-bottom:10px; flex-wrap:wrap;">
-                                                <label style="display:flex; align-items:center; gap:6px; margin:0;">
-                                                    <input type="radio" name="tipo_ubicacion" id="editar-tipo-ubicacion-biblioteca" value="biblioteca">
-                                                    Biblioteca
-                                                </label>
-                                                <label style="display:flex; align-items:center; gap:6px; margin:0;">
-                                                    <input type="radio" name="tipo_ubicacion" id="editar-tipo-ubicacion-espacio" value="espacio">
-                                                    Espacio
-                                                </label>
-                                            </div>
-
-                                            <div id="editar-ubicacion-biblioteca">
-                                                <label for="editar-biblioteca">Biblioteca</label>
-                                                <select name="id_biblioteca" id="editar-biblioteca">
-                                                    <option value="">Seleccione una biblioteca</option>
-                                                    <?php foreach ($bibliotecas as $b): ?>
-                                                        <option value="<?= htmlspecialchars($b['id'], ENT_QUOTES, 'UTF-8') ?>" data-municipio="<?= htmlspecialchars((string) $b['id_municipio'], ENT_QUOTES, 'UTF-8') ?>" data-parroquia="<?= htmlspecialchars((string) $b['id_parroquia'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($b['nombre'], ENT_QUOTES, 'UTF-8') ?></option>
-                                                    <?php endforeach; ?>
-                                                </select>
-                                            </div>
-
-                                            <div id="editar-ubicacion-espacio" class="hidden">
-                                                <label for="editar-espacio">Espacio cultural</label>
-                                                <select name="id_espacio_cultural" id="editar-espacio">
-                                                    <option value="">Seleccione un espacio cultural</option>
-                                                    <?php foreach ($espacios as $e): ?>
-                                                        <option value="<?= htmlspecialchars($e['id'], ENT_QUOTES, 'UTF-8') ?>" data-parroquia="<?= htmlspecialchars((string) ((isset($e['id_parroquia']) ? $e['id_parroquia'] : (''))), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($e['nombre'], ENT_QUOTES, 'UTF-8') ?></option>
-                                                    <?php endforeach; ?>
-                                                </select>
-                                            </div>
-                                        </fieldset>
                                     </div>
 
                                     <fieldset>
@@ -202,6 +185,33 @@ $nivelesImpacto = $nivelImpactoModel->mostrarNiveles();
                                     </fieldset>
                                 </fieldset>
                             </fieldset>
+                            <fieldset class="planificacion-group planificacion-group--wide">
+                                <legend>Ubicación de la actividad</legend>
+                                <input type="hidden" name="tipo_ubicacion" id="editar-tipo-ubicacion" value="">
+                                <input type="hidden" name="id_biblioteca" id="editar-biblioteca" value="">
+                                <input type="hidden" name="id_espacio_cultural" id="editar-espacio" value="">
+                                <div class="ubicacion-select-row">
+                                    <div>
+                                        <label for="editar-ubicacion">Biblioteca o espacio cultural</label>
+                                        <select id="editar-ubicacion" required>
+                                            <option value="">Seleccione una ubicación</option>
+                                            <optgroup label="Bibliotecas">
+                                                <?php foreach ($bibliotecas as $b): ?>
+                                                    <option value="biblioteca:<?= htmlspecialchars($b['id'], ENT_QUOTES, 'UTF-8') ?>" data-tipo="biblioteca" data-municipio="<?= htmlspecialchars((string) $b['id_municipio'], ENT_QUOTES, 'UTF-8') ?>" data-parroquia="<?= htmlspecialchars((string) $b['id_parroquia'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($b['nombre'], ENT_QUOTES, 'UTF-8') ?></option>
+                                                <?php endforeach; ?>
+                                            </optgroup>
+                                            <optgroup label="Espacios culturales">
+                                                <?php foreach ($espacios as $e): ?>
+                                                    <option value="espacio:<?= htmlspecialchars($e['id'], ENT_QUOTES, 'UTF-8') ?>" data-tipo="espacio" data-municipio="<?= htmlspecialchars((string) ((isset($e['id_municipio']) ? $e['id_municipio'] : (''))), ENT_QUOTES, 'UTF-8') ?>" data-parroquia="<?= htmlspecialchars((string) ((isset($e['id_parroquia']) ? $e['id_parroquia'] : (''))), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($e['nombre'], ENT_QUOTES, 'UTF-8') ?></option>
+                                                <?php endforeach; ?>
+                                            </optgroup>
+                                        </select>
+                                    </div>
+                                    <button type="button" class="btn-secondary btn-agregar-ubicacion" data-add-location="editar">
+                                        <span aria-hidden="true">+</span> Añadir ubicación
+                                    </button>
+                                </div>
+                            </fieldset>
                         </div>
 
                         <button type="submit" class="btn-ingresar-planificacion">Guardar cambios</button>
@@ -211,76 +221,65 @@ $nivelesImpacto = $nivelImpactoModel->mostrarNiveles();
         </div>
     </div>
 </section>
+<?php include __DIR__ . '/modal_ubicacion_rapida.php'; ?>
 
 <script>
     (function () {
-        
-        
-        const radiosUbicacion = document.querySelectorAll('#form-editar-actividad input[name="tipo_ubicacion"]');
-        const ubicacionBiblioteca = document.getElementById('editar-ubicacion-biblioteca');
-        const ubicacionEspacio = document.getElementById('editar-ubicacion-espacio');
-        let filtrarUbicaciones = () => {};
-
-        function actualizarUbicacion() {
-            const radioEspacio = document.getElementById('editar-tipo-ubicacion-espacio');
-            const esEspacio = radioEspacio !== null && radioEspacio.checked;
-            ubicacionBiblioteca.classList.toggle('hidden', esEspacio);
-            ubicacionEspacio.classList.toggle('hidden', !esEspacio);
-            if (selectBiblioteca && selectEspacio) {
-                selectBiblioteca.disabled = esEspacio;
-                selectEspacio.disabled = !esEspacio;
-            }
-            filtrarUbicaciones();
-        }
-
-        radiosUbicacion.forEach(radio => radio.addEventListener('change', actualizarUbicacion));
-
         const selectMunicipio = document.getElementById('editar-municipio');
         const selectParroquia = document.getElementById('editar-parroquia');
         const selectComuna = document.getElementById('editar-comuna');
-        const selectBiblioteca = document.getElementById('editar-biblioteca');
-        const selectEspacio = document.getElementById('editar-espacio');
-        let seleccionarEspacioGuardado = id => {
-            selectEspacio.value = String(id || '');
-        };
+        const selectUbicacion = document.getElementById('editar-ubicacion');
+        const inputTipoUbicacion = document.getElementById('editar-tipo-ubicacion');
+        const inputBiblioteca = document.getElementById('editar-biblioteca');
+        const inputEspacio = document.getElementById('editar-espacio');
 
         if (selectMunicipio && selectParroquia && selectComuna) {
             const opcionesParroquias = Array.from(selectParroquia.options).slice(1);
             const opcionesComunas = Array.from(selectComuna.options).slice(1);
-            const opcionesBibliotecas = Array.from(selectBiblioteca.options).slice(1);
-            const opcionesEspacios = Array.from(selectEspacio.options).slice(1);
-            seleccionarEspacioGuardado = id => {
-                const idEspacio = String(id || '');
-                selectEspacio.value = Array.from(selectEspacio.options).some(item => item.value === idEspacio)
-                    ? idEspacio
-                    : '';
+            const opcionesUbicacion = Array.from(selectUbicacion.options).filter(opcion => opcion.dataset.tipo);
+
+            const sincronizarUbicacion = () => {
+                const seleccion = selectUbicacion.selectedOptions[0];
+                const tipo = seleccion ? seleccion.dataset.tipo : '';
+                const id = seleccion ? seleccion.value.split(':')[1] : '';
+                inputTipoUbicacion.value = tipo;
+                inputBiblioteca.value = tipo === 'biblioteca' ? id : '';
+                inputEspacio.value = tipo === 'espacio' ? id : '';
             };
 
-            filtrarUbicaciones = () => {
+            const filtrarUbicaciones = () => {
                 const municipioId = selectMunicipio.value;
                 const parroquiaId = (selectParroquia.selectedOptions[0] && selectParroquia.selectedOptions[0].dataset.id) || '';
-                const bibliotecaSeleccionada = selectBiblioteca.value;
-                const espacioSeleccionado = selectEspacio.value;
-
-                selectBiblioteca.replaceChildren(new Option('Seleccione una biblioteca', ''));
-                opcionesBibliotecas.forEach((opcion) => {
-                    if (opcion.dataset.municipio === municipioId && opcion.dataset.parroquia === parroquiaId) {
-                        selectBiblioteca.appendChild(opcion.cloneNode(true));
-                    }
+                const ubicacionSeleccionada = selectUbicacion.value;
+                const grupos = Array.from(selectUbicacion.querySelectorAll('optgroup'));
+                grupos.forEach(grupo => {
+                    grupo.replaceChildren();
+                    opcionesUbicacion.forEach(opcion => {
+                        const coincideMunicipio = municipioId === '' || opcion.dataset.municipio === municipioId;
+                        const coincideParroquia = parroquiaId === '' || opcion.dataset.parroquia === parroquiaId;
+                        const grupoTipo = grupo.label === 'Bibliotecas' ? 'biblioteca' : 'espacio';
+                        if (coincideMunicipio && coincideParroquia && opcion.dataset.tipo === grupoTipo) {
+                            grupo.appendChild(opcion.cloneNode(true));
+                        }
+                    });
                 });
-                if (Array.from(selectBiblioteca.options).some(opcion => opcion.value === bibliotecaSeleccionada)) {
-                    selectBiblioteca.value = bibliotecaSeleccionada;
-                }
-
-                selectEspacio.replaceChildren(new Option('Seleccione un espacio cultural', ''));
-                opcionesEspacios.forEach((opcion) => {
-                    if (parroquiaId !== '' && opcion.dataset.parroquia === parroquiaId) {
-                        selectEspacio.appendChild(opcion.cloneNode(true));
-                    }
-                });
-                if (Array.from(selectEspacio.options).some(opcion => opcion.value === espacioSeleccionado)) {
-                    selectEspacio.value = espacioSeleccionado;
-                }
+                selectUbicacion.value = Array.from(selectUbicacion.options).some(opcion => opcion.value === ubicacionSeleccionada) ? ubicacionSeleccionada : '';
+                sincronizarUbicacion();
+            };
+            selectUbicacion.addEventListener('change', sincronizarUbicacion);
+            window.agregarUbicacionCreada = (ubicacion) => {
+                const grupo = Array.from(selectUbicacion.querySelectorAll('optgroup'))
+                    .find(item => item.label === (ubicacion.tipo === 'biblioteca' ? 'Bibliotecas' : 'Espacios culturales'));
+                if (!grupo) return;
+                const opcion = new Option(ubicacion.nombre, ubicacion.tipo + ':' + ubicacion.id);
+                opcion.dataset.tipo = ubicacion.tipo;
+                opcion.dataset.municipio = String(ubicacion.id_municipio || '');
+                opcion.dataset.parroquia = String(ubicacion.id_parroquia || '');
+                opcionesUbicacion.push(opcion);
+                grupo.appendChild(opcion.cloneNode(true));
+                filtrarUbicaciones();
+                selectUbicacion.value = opcion.value;
+                sincronizarUbicacion();
             };
 
             const filtrarParroquias = () => {
@@ -375,10 +374,6 @@ $nivelesImpacto = $nivelImpactoModel->mostrarNiveles();
         
         
         
-        window.actualizarUbicacionEditar = actualizarUbicacion;
-        window.seleccionarEspacioGuardadoEditar = seleccionarEspacioGuardado;
-
-        
         window.precargarFormularioEditar = function (actividad) {
             document.getElementById('editar-id').value = (actividad.id != null ? actividad.id : '');
             document.getElementById('editar-dia').value = (actividad.dia_semana != null ? actividad.dia_semana : '');
@@ -389,7 +384,8 @@ $nivelesImpacto = $nivelImpactoModel->mostrarNiveles();
             document.getElementById('editar-estado').value = (actividad.estado != null ? actividad.estado : 'pendiente');
             window.restringirEstadoActividad(actividad.estado != null ? actividad.estado : 'pendiente');
             document.getElementById('editar-objetivo').value = (actividad.objetivo != null ? actividad.objetivo : '');
-            document.getElementById('editar-participantes').value = (actividad.participantes != null ? actividad.participantes : '');
+            document.getElementById('editar-artista').value = (actividad.id_artista != null ? actividad.id_artista : '');
+            window.seleccionarRangoParticipantes(document.getElementById('editar-participantes'), actividad.participantes);
             document.getElementById('editar-nivel-impacto').value = (actividad.nivel_impacto != null ? actividad.nivel_impacto : '');
             document.getElementById('editar-municipio').value = (actividad.municipio_id != null ? actividad.municipio_id : '');
             document.getElementById('editar-municipio').dispatchEvent(new Event('change'));
@@ -401,14 +397,9 @@ $nivelesImpacto = $nivelImpactoModel->mostrarNiveles();
             window.seleccionarResponsableActividad(actividad.responsable, actividad.telefono_responsable);
 
             const esEspacio = !!actividad.id_espacio_cultural;
-            document.getElementById('editar-tipo-ubicacion-' + (esEspacio ? 'espacio' : 'biblioteca')).checked = true;
-
-            actualizarUbicacion();
-            document.getElementById('editar-biblioteca').value = (actividad.id_biblioteca != null ? actividad.id_biblioteca : '');
-            seleccionarEspacioGuardado(actividad.id_espacio_cultural);
+            const ubicacion = esEspacio ? 'espacio:' + actividad.id_espacio_cultural : 'biblioteca:' + (actividad.id_biblioteca || '');
+            document.getElementById('editar-ubicacion').value = ubicacion;
+            document.getElementById('editar-ubicacion').dispatchEvent(new Event('change'));
         };
-
-        
-        actualizarUbicacion();
     })();
 </script>

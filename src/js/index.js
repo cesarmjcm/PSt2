@@ -57,6 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setValue('editar-nombre', btn.dataset.nombre);
         setValue('editar-descripcion', btn.dataset.descripcion);
         setValue('editar-objetivo', btn.dataset.objetivo);
+        setValue('editar-artista', btn.dataset.idArtista);
         setValue('editar-participantes', btn.dataset.participantes);
         setValue('editar-fecha', btn.dataset.fecha);
         setValue('editar-hora', btn.dataset.hora);
@@ -90,22 +91,12 @@ document.addEventListener('DOMContentLoaded', () => {
         
         
         const tieneEspacio = !!btn.dataset.espacio && btn.dataset.espacio !== '0';
-        const radioBiblioteca = document.getElementById('editar-tipo-ubicacion-biblioteca');
-        const radioEspacio = document.getElementById('editar-tipo-ubicacion-espacio');
-        if (tieneEspacio && radioEspacio) {
-            radioEspacio.checked = true;
-        } else if (radioBiblioteca) {
-            radioBiblioteca.checked = true;
-        }
-        if (typeof window.actualizarUbicacionEditar === 'function') {
-            window.actualizarUbicacionEditar();
-        }
-        if (typeof window.seleccionarEspacioGuardadoEditar === 'function') {
-            window.seleccionarEspacioGuardadoEditar(btn.dataset.espacio);
-        } else {
-            setValue('editar-espacio', btn.dataset.espacio);
-        }
-        setValue('editar-biblioteca', btn.dataset.idBiblioteca);
+        const ubicacion = tieneEspacio
+            ? 'espacio:' + btn.dataset.espacio
+            : 'biblioteca:' + (btn.dataset.idBiblioteca || '');
+        setValue('editar-ubicacion', ubicacion);
+        const selectUbicacion = document.getElementById('editar-ubicacion');
+        if (selectUbicacion) selectUbicacion.dispatchEvent(new Event('change', { bubbles: true }));
 
         openModalEditar();
     }

@@ -207,6 +207,7 @@ class Actividad {
                 a.id_biblioteca,
                 a.id_espacio_cultural,
                 a.id_tipo_actividad,
+                a.id_artista,
                 CONCAT(er.nombre, ' ', er.apellido) AS responsable,
                 a.responsable AS id_empleado,
                 er.telefono AS telefono_responsable,
@@ -219,6 +220,7 @@ class Actividad {
                 p.id AS parroquia_id,
                 p.nombre AS parroquia,
                 ni.nombre_impacto AS nivel_impacto,
+                ar.nombre AS artista,
                 c.nombre AS comuna
             FROM actividad a
             LEFT JOIN tipo_actividad ta ON ta.id = a.id_tipo_actividad
@@ -232,6 +234,7 @@ class Actividad {
             LEFT JOIN parroquia p ON p.id = COALESCE(c.id_parroquia, b.id_parroquia)
             LEFT JOIN municipio m ON m.id = p.id_municipio
             LEFT JOIN nivel_impacto ni ON ni.id = a.id_nivel_impacto
+            LEFT JOIN artista ar ON ar.id = a.id_artista
             LEFT JOIN empleado er ON er.id = a.responsable
             " . ($idBiblioteca !== null ? "WHERE " . $this->condicionVisibilidad($idBiblioteca) : "") . "
             GROUP BY a.id
@@ -330,6 +333,17 @@ class Actividad {
 
         if (!Validador::esEnteroPositivo((isset($d['id_tipo_actividad']) ? $d['id_tipo_actividad'] : (0)))) {
             $errors[] = 'Tipo de actividad inválido.';
+        }
+
+        $idArtista = (int) (isset($d['id_artista']) ? $d['id_artista'] : 0);
+        if ($idArtista < 0) {
+            $errors[] = 'Artista inválido.';
+        } elseif ($idArtista > 0) {
+            $stmtArtista = Conexion::conectar()->prepare('SELECT id FROM artista WHERE id = ? LIMIT 1');
+            $stmtArtista->execute([$idArtista]);
+            if (!$stmtArtista->fetch(PDO::FETCH_ASSOC)) {
+                $errors[] = 'El artista seleccionado no existe.';
+            }
         }
 
         $responsable = trim((isset($d['responsable']) ? $d['responsable'] : ('')));
@@ -479,15 +493,16 @@ class Actividad {
                 ? (int)$d['id_espacio_cultural']
                 : null;
             $idNivel = !empty($d['nivel_impacto']) ? $this->buscarOCrearId($pdo, 'nivel_impacto', 'nombre_impacto', $d['nivel_impacto']) : null;
+            $idArtista = !empty($d['id_artista']) ? (int) $d['id_artista'] : null;
             list(, $idComuna) = $this->resolverUbicacion($pdo, $d);
-            $sql = "INSERT INTO actividad (nombre, descripcion, objetivo, participantes, fecha, hora, dia_semana, id_biblioteca, id_espacio_cultural, id_tipo_actividad, estado, responsable, id_nivel_impacto, id_comuna)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            $sql = "INSERT INTO actividad (nombre, descripcion, objetivo, participantes, fecha, hora, dia_semana, id_biblioteca, id_espacio_cultural, id_tipo_actividad, estado, responsable, id_nivel_impacto, id_artista, id_comuna)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             $stmt = $pdo->prepare($sql);
             $stmt->execute([
                 $d['nombre'], $d['descripcion'], $d['objetivo'],
                 $d['participantes'], $d['fecha'], $d['hora'] ?: null, $d['dia_semana'], $idBiblioteca,
                 $idEspacioCultural, $d['id_tipo_actividad'], (isset($d['estado']) ? $d['estado'] : ('pendiente')),
-                $d['responsable'] ?: null, $idNivel, $idComuna
+                $d['responsable'] ?: null, $idNivel, $idArtista, $idComuna
             ]);
             $idActividad = (int)$pdo->lastInsertId();
 
@@ -513,14 +528,15 @@ class Actividad {
                 ? (int)$d['id_espacio_cultural']
                 : null;
             $idNivel = !empty($d['nivel_impacto']) ? $this->buscarOCrearId($pdo, 'nivel_impacto', 'nombre_impacto', $d['nivel_impacto']) : null;
+            $idArtista = !empty($d['id_artista']) ? (int) $d['id_artista'] : null;
             list(, $idComuna) = $this->resolverUbicacion($pdo, $d);
-            $sql = "UPDATE actividad SET nombre=?, descripcion=?, objetivo=?, participantes=?, fecha=?, hora=?, dia_semana=?, id_biblioteca=?, id_espacio_cultural=?, id_tipo_actividad=?, estado=?, responsable=?, id_nivel_impacto=?, id_comuna=? WHERE id=?";
+            $sql = "UPDATE actividad SET nombre=?, descripcion=?, objetivo=?, participantes=?, fecha=?, hora=?, dia_semana=?, id_biblioteca=?, id_espacio_cultural=?, id_tipo_actividad=?, estado=?, responsable=?, id_nivel_impacto=?, id_artista=?, id_comuna=? WHERE id=?";
             $stmt = $pdo->prepare($sql);
             $stmt->execute([
                 $d['nombre'], $d['descripcion'], $d['objetivo'],
                 $d['participantes'], $d['fecha'], $d['hora'] ?: null, $d['dia_semana'], $idBiblioteca,
                 $idEspacioCultural, $d['id_tipo_actividad'], (isset($d['estado']) ? $d['estado'] : ('pendiente')),
-                $d['responsable'] ?: null, $idNivel, $idComuna, $id
+                $d['responsable'] ?: null, $idNivel, $idArtista, $idComuna, $id
             ]);
 
             $pdo->commit();
