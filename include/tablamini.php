@@ -7,6 +7,8 @@ $totalActividades = 0;
 $totalParticipantes = 0;
 $municipiosActivos = [];
 $busqueda = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
+$filtroEstado = obtenerFiltroEstadoActividad();
+$estadosFiltro = estadosActividadFiltro();
 
 try {
     require_once __DIR__ . '/../modelos/actividad.php';
@@ -17,6 +19,7 @@ try {
     if ($busqueda !== '') {
         $actividades = filtrarFilasPorBusqueda($actividades, $busqueda);
     }
+    $actividades = filtrarFilasPorEstado($actividades, $filtroEstado);
     $totalActividades = count($actividades);
     $actividadesPorPagina = 10;
     $paginaActual = max(1, intval((isset($_GET['page']) ? $_GET['page'] : (1))));
@@ -65,20 +68,31 @@ try {
 <div class="tabla__container">
                 <div class="tabla__header">
                     <h2 class="section-title">Cronograma Semanal de Actividades</h2>
-                    <form class="tabla-buscador" style="margin-top: 10px;" method="get" role="search">
-                        <label class="sr-only" for="buscarActividad">Buscar actividad</label>
-                        <i class="fas fa-search" aria-hidden="true"></i>
-                        <input  type="search"
-                               id="buscarActividad"
-                               name="q"
-                               value="<?php echo htmlspecialchars($busqueda, ENT_QUOTES, 'UTF-8'); ?>"
-                               placeholder="Buscar actividad..."
-                               autocomplete="off">
-                        <?php if ($busqueda !== ''): ?>
-                            <a href="index.php" class="tabla-buscador__limpiar" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">
-                                <i class="fas fa-times"></i>
-                            </a>
-                        <?php endif; ?>
+                    <form class="tabla-filtros" method="get" role="search">
+                        <label class="sr-only" for="filtroEstadoActividad">Filtrar por estado</label>
+                        <select id="filtroEstadoActividad" name="estado" class="tabla-filtro-estado" onchange="this.form.submit()">
+                            <option value=""><?php echo $filtroEstado === '' ? 'Filtrar por estado' : 'Todos los estados'; ?></option>
+                            <?php foreach ($estadosFiltro as $valorEstado => $etiquetaEstado): ?>
+                                <option value="<?php echo htmlspecialchars($valorEstado, ENT_QUOTES, 'UTF-8'); ?>"<?php echo $filtroEstado === $valorEstado ? ' selected' : ''; ?>>
+                                    <?php echo htmlspecialchars($etiquetaEstado, ENT_QUOTES, 'UTF-8'); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <div class="tabla-buscador">
+                            <label class="sr-only" for="buscarActividad">Buscar actividad</label>
+                            <i class="fas fa-search" aria-hidden="true"></i>
+                            <input  type="search"
+                                   id="buscarActividad"
+                                   name="q"
+                                   value="<?php echo htmlspecialchars($busqueda, ENT_QUOTES, 'UTF-8'); ?>"
+                                   placeholder="Buscar actividad..."
+                                   autocomplete="off">
+                            <?php if ($busqueda !== ''): ?>
+                                <a href="index.php<?php echo $filtroEstado !== '' ? '?estado=' . urlencode($filtroEstado) : ''; ?>" class="tabla-buscador__limpiar" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">
+                                    <i class="fas fa-times"></i>
+                                </a>
+                            <?php endif; ?>
+                        </div>
                     </form>
                     <button type="button" class="btn-primary btn-exportar" id="btnExportarActividades">
                         <i class="fas fa-file-pdf"></i> Exportar PDF
@@ -105,7 +119,7 @@ try {
                             </tr>
                         <?php elseif (empty($actividades)): ?>
                             <tr>
-                                <td colspan="6"><?php echo $busqueda !== '' ? 'No se encontraron actividades para esa búsqueda.' : 'No hay actividades registradas.'; ?></td>
+                                <td colspan="6"><?php echo $busqueda !== '' ? 'No se encontraron actividades para esa búsqueda.' : ($filtroEstado !== '' ? 'No hay actividades con ese estado.' : 'No hay actividades registradas.'); ?></td>
                             </tr>
                         <?php else: ?>
                             <?php foreach ($actividades as $index => $actividad): ?>
@@ -242,7 +256,7 @@ try {
                 <?php if ($totalPaginas > 1): ?>
                     <nav class="paginacion" aria-label="Páginas de actividades">
                         <?php for ($pagina = 1; $pagina <= $totalPaginas; $pagina++): ?>
-                            <a href="?page=<?php echo $pagina; ?>&amp;q=<?php echo urlencode($busqueda); ?>"
+                            <a href="?page=<?php echo $pagina; ?>&amp;q=<?php echo urlencode($busqueda); ?>&amp;estado=<?php echo urlencode($filtroEstado); ?>"
                                class="paginacion__pagina<?php echo $pagina === $paginaActual ? ' activa' : ''; ?>"
                                <?php echo $pagina === $paginaActual ? 'aria-current="page"' : ''; ?>>
                                 <?php echo $pagina; ?>
