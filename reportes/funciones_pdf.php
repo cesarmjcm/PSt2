@@ -9,7 +9,7 @@ function responderReportePdf(array $respuesta, $estado = 200)
     exit;
 }
 
-function procesarReportePdf($archivoModelo, $clase, $metodo, $titulo, array $columnas, $nombreArchivo, $orientacion = 'landscape', $filtrarBiblioteca = false)
+function procesarReportePdf($archivoModelo, $clase, $metodo, $titulo, array $columnas, $nombreArchivo, $orientacion = 'landscape', $filtrarBiblioteca = false, $filtrarEstado = false)
 {
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     header('Pragma: no-cache');
@@ -48,6 +48,9 @@ function procesarReportePdf($archivoModelo, $clase, $metodo, $titulo, array $col
             ? $modelo->{$metodo}($idBiblioteca)
             : $modelo->{$metodo}();
         $filas = filtrarFilasReportePdf($filas, $busqueda);
+        if ($filtrarEstado) {
+            $filas = filtrarFilasPorEstado($filas, obtenerFiltroEstadoActividad());
+        }
 
         generarReportePdf(
             $titulo,
