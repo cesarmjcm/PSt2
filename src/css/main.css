@@ -36,6 +36,44 @@
 	margin-bottom: 16px;
 }
 
+.tabla__header > .section-title {
+	flex: 1 1 140px;
+	min-width: 0;
+}
+
+/* Contenedor del filtro por estado + buscador (cronograma de actividades). */
+.tabla-filtros {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+}
+
+.tabla-filtro-estado {
+	flex: 0 0 auto;
+	width: 170px;
+	height: 40px;
+	padding: 0 10px;
+	border: 1px solid #bbc1d6;
+	border-radius: 8px;
+	background-color: #fff;
+	box-shadow: 0 2px 6px rgba(37, 52, 107, 0.08);
+	color: #25346b;
+	font: inherit;
+	font-size: 0.95rem;
+	cursor: pointer;
+}
+
+.tabla-filtro-estado:focus {
+	outline: 2px solid #1f6feb;
+	outline-offset: 1px;
+}
+
+.tabla-filtros .tabla-buscador {
+	flex: 0 1 210px;
+	min-width: 150px;
+}
+
 .tabla-buscador {
 	display: flex;
 	align-items: center;
@@ -107,6 +145,12 @@
 	border: 0;
 }
 
+@media (max-width: 900px) {
+	.tabla__header {
+		flex-wrap: wrap;
+	}
+}
+
 @media (max-width: 640px) {
 	.tabla__header {
 		align-items: stretch;
@@ -115,6 +159,17 @@
 
 	.tabla-buscador {
 		width: 100%;
+	}
+
+	.tabla-filtros {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.tabla-filtro-estado,
+	.tabla-filtros .tabla-buscador {
+		width: 100%;
+		flex-basis: auto;
 	}
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
