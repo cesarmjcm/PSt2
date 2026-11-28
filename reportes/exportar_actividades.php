@@ -36,5 +36,6 @@ procesarReportePdf(
     ],
     'reporte_actividades',
     'landscape',
+    true,
     true
 );

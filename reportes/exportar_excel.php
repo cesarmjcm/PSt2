@@ -109,6 +109,9 @@ $reportes = [
     'actividad' => [
         'modelo' => 'actividad.php', 'clase' => 'Actividad', 'metodo' => 'mostrarActividadesCompletas', 'nombre' => 'reporte_actividades',
         'filtrar_biblioteca' => true,
+        // Formato de la planilla de agenda cultural (ver generarReporteExcelAgenda en funciones_excel.php).
+        'formato' => 'agenda',
+        'filtrar_estado' => true,
         'columnas' => [
             ['etiqueta' => 'ID', 'clave' => 'id'],
             ['etiqueta' => 'Actividad', 'clave' => 'nombre'],

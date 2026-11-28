@@ -15,7 +15,7 @@ Requisitos para los reportes PDF:
 
 Advertencia: PHP 5.6 y Dompdf 0.8.3 están fuera de soporte. Composer reporta vulnerabilidades conocidas en Dompdf y php-svg-lib; esta compatibilidad no hace seguro el stack para producción. Se recomienda actualizar a una versión soportada de PHP y Dompdf.
 
-Los botones **Exportar Excel** descargan archivos CSV con codificación UTF-8 y separador punto y coma, compatibles con Excel en Windows y sin dependencias adicionales. Están disponibles en los maestros, actividades, solicitudes y usuarios; respetan las búsquedas y permisos de cada pantalla.
+El botón **Exportar Excel** de actividades descarga un archivo `.xlsx` con el formato de la planilla de agenda cultural (encabezado azul, CODIGO LINK, lista desplegable de ESTATUS; columnas definidas en `columnasAgendaExcel()` de `reportes/funciones_excel.php`). Los demás botones **Exportar Excel** descargan archivos CSV con codificación UTF-8 y separador punto y coma, compatibles con Excel en Windows y sin dependencias adicionales. Están disponibles en los maestros, actividades, solicitudes y usuarios; respetan las búsquedas y permisos de cada pantalla.
 
 Para asignar cada espacio cultural a una parroquia, respalda la base de datos y ejecuta una sola vez `db/migrations/20261116_add_parish_to_cultural_spaces.sql` sobre una base existente. La migración usa la parroquia de la actividad más reciente asociada a cada espacio; los espacios sin actividades deben asignarse desde el maestro **Espacios culturales**.
 

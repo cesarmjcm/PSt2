@@ -64,12 +64,21 @@ require_once __DIR__ . '/../include/guardian.php';
             const botonExportar = document.getElementById('btnExportarActividades');
             const botonExportarExcel = document.getElementById('btnExportarExcelActividades');
             const buscador = document.getElementById('buscarActividad');
+            const filtroEstado = document.getElementById('filtroEstadoActividad');
             if (!buscador) return;
 
-            if (botonExportar) botonExportar.addEventListener('click', () => {
+            // Arma ?q=...&estado=... con lo que este escrito/elegido en pantalla.
+            const parametrosFiltro = (prefijo) => {
+                const partes = [];
                 const termino = buscador.value.trim();
-                const urlReporte = '../reportes/exportar_actividades.php' +
-                    (termino ? '?q=' + encodeURIComponent(termino) : '');
+                const estado = filtroEstado ? filtroEstado.value : '';
+                if (termino) partes.push('q=' + encodeURIComponent(termino));
+                if (estado) partes.push('estado=' + encodeURIComponent(estado));
+                return partes.length ? prefijo + partes.join('&') : '';
+            };
+
+            if (botonExportar) botonExportar.addEventListener('click', () => {
+                const urlReporte = '../reportes/exportar_actividades.php' + parametrosFiltro('?');
                 abrirReportePdf(
                     urlReporte,
                     'Reporte de actividades',
@@ -78,9 +87,7 @@ require_once __DIR__ . '/../include/guardian.php';
                 );
             });
             if (botonExportarExcel) botonExportarExcel.addEventListener('click', () => {
-                const termino = buscador.value.trim();
-                const urlReporte = '../reportes/exportar_excel.php?reporte=actividad' +
-                    (termino ? '&q=' + encodeURIComponent(termino) : '');
+                const urlReporte = '../reportes/exportar_excel.php?reporte=actividad' + parametrosFiltro('&');
                 abrirReporteExcel(
                     urlReporte,
                     'Reporte de actividades',
