@@ -70,11 +70,11 @@ async function abrirReporteExcel(url, titulo, boton, mostrarAlerta) {
 
     try {
         const response = await fetch(url, {
-            headers: { 'Accept': 'text/csv, application/json' },
+            headers: { 'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, text/csv, application/json' },
             cache: 'no-store'
         });
         const contentType = response.headers.get('content-type') || '';
-        if (!response.ok || !contentType.includes('text/csv')) {
+        if (!response.ok || !(contentType.includes('text/csv') || contentType.includes('spreadsheetml'))) {
             let mensaje = 'No se pudo generar el archivo Excel.';
             if (contentType.includes('application/json')) {
                 const resultado = await response.json();
