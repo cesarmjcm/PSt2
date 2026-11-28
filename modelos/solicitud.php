@@ -19,10 +19,12 @@ class Solicitud
                     s.id,
                     s.id_institucion,
                     s.id_biblioteca,
+                    s.id_espacio_cultural,
+                    s.id_artista,
                     i.nombre AS institucion,
                     b.nombre AS biblioteca,
-                    b.id_parroquia AS parroquia_id,
-                    p.id_municipio AS municipio_id,
+                    COALESCE(ec.id_parroquia, b.id_parroquia) AS parroquia_id,
+                    COALESCE(ep.id_municipio, bp.id_municipio) AS municipio_id,
                     s.fecha_solicitud,
                     s.fecha_registro,
                     s.hora_solicitud,
@@ -32,13 +34,16 @@ class Solicitud
                     s.responsable AS id_empleado,
                     s.participantes,
                     s.descripcion,
-                    s.estado
+                    s.estado,
+                    ar.nombre AS artista
                 FROM solicitud s
                 JOIN institucion i ON i.id = s.id_institucion
                 LEFT JOIN empleado e ON e.id = s.responsable
                 LEFT JOIN biblioteca b ON b.id = s.id_biblioteca
-                LEFT JOIN parroquia p ON p.id = b.id_parroquia
-                LEFT JOIN municipio m ON m.id = p.id_municipio
+                LEFT JOIN parroquia bp ON bp.id = b.id_parroquia
+                LEFT JOIN espacio_cultural ec ON ec.id = s.id_espacio_cultural
+                LEFT JOIN parroquia ep ON ep.id = ec.id_parroquia
+                LEFT JOIN artista ar ON ar.id = s.id_artista
                 " . ($condiciones ? 'WHERE ' . implode(' AND ', $condiciones) : '') . "
                 ORDER BY s.fecha_solicitud DESC, s.hora_solicitud DESC";
         $stmt = Conexion::conectar()->prepare($sql);
@@ -55,10 +60,18 @@ class Solicitud
             return false;
         }
 
+        $idEspacio = !empty($datos['id_espacio_cultural']) ? (int) $datos['id_espacio_cultural'] : null;
         $sql = "SELECT id FROM solicitud
                 WHERE fecha_solicitud = ? AND hora_solicitud = ?
-                    AND id_biblioteca = ? AND estado != 'cancelada'";
-        $params = [$fecha, $hora, $idBiblioteca];
+                    AND estado != 'cancelada'";
+        $params = [$fecha, $hora];
+        if ($idEspacio === null) {
+            $sql .= ' AND id_biblioteca = ? AND id_espacio_cultural IS NULL';
+            $params[] = $idBiblioteca;
+        } else {
+            $sql .= ' AND id_espacio_cultural = ?';
+            $params[] = $idEspacio;
+        }
         if ($idExcluir !== null) {
             $sql .= " AND id != ?";
             $params[] = $idExcluir;
@@ -82,19 +95,19 @@ class Solicitud
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    public function crearSolicitud($id_institucion, $id_biblioteca, $fecha_solicitud, $hora_solicitud, $lugar, $responsable, $participantes, $descripcion, $estado = 'Pendiente', $nombre_actividad = '')
+    public function crearSolicitud($id_institucion, $id_biblioteca, $fecha_solicitud, $hora_solicitud, $lugar, $responsable, $participantes, $descripcion, $estado = 'Pendiente', $nombre_actividad = '', $id_espacio_cultural = null, $id_artista = null)
     {
-        $sql = "INSERT INTO solicitud (id_institucion, id_biblioteca, fecha_solicitud, hora_solicitud, lugar, responsable, participantes, descripcion, estado, nombre_actividad)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        $sql = "INSERT INTO solicitud (id_institucion, id_biblioteca, id_espacio_cultural, id_artista, fecha_solicitud, hora_solicitud, lugar, responsable, participantes, descripcion, estado, nombre_actividad)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         $stmt = Conexion::conectar()->prepare($sql);
-        return $stmt->execute([$id_institucion, $id_biblioteca, $fecha_solicitud, $hora_solicitud, $lugar, $responsable, $participantes, $descripcion, $estado, $nombre_actividad]);
+        return $stmt->execute([$id_institucion, $id_biblioteca, $id_espacio_cultural, $id_artista, $fecha_solicitud, $hora_solicitud, $lugar, $responsable, $participantes, $descripcion, $estado, $nombre_actividad]);
     }
 
-    public function actualizarSolicitud($id, $id_institucion, $id_biblioteca, $fecha_solicitud, $hora_solicitud, $lugar, $responsable, $participantes, $descripcion, $estado = 'Pendiente', $nombre_actividad = '')
+    public function actualizarSolicitud($id, $id_institucion, $id_biblioteca, $fecha_solicitud, $hora_solicitud, $lugar, $responsable, $participantes, $descripcion, $estado = 'Pendiente', $nombre_actividad = '', $id_espacio_cultural = null, $id_artista = null)
     {
-        $sql = "UPDATE solicitud SET id_institucion = ?, id_biblioteca = ?, fecha_solicitud = ?, hora_solicitud = ?, lugar = ?, responsable = ?, participantes = ?, descripcion = ?, estado = ?, nombre_actividad = ? WHERE id = ?";
+        $sql = "UPDATE solicitud SET id_institucion = ?, id_biblioteca = ?, id_espacio_cultural = ?, id_artista = ?, fecha_solicitud = ?, hora_solicitud = ?, lugar = ?, responsable = ?, participantes = ?, descripcion = ?, estado = ?, nombre_actividad = ? WHERE id = ?";
         $stmt = Conexion::conectar()->prepare($sql);
-        return $stmt->execute([$id_institucion, $id_biblioteca, $fecha_solicitud, $hora_solicitud, $lugar, $responsable, $participantes, $descripcion, $estado, $nombre_actividad, $id]);
+        return $stmt->execute([$id_institucion, $id_biblioteca, $id_espacio_cultural, $id_artista, $fecha_solicitud, $hora_solicitud, $lugar, $responsable, $participantes, $descripcion, $estado, $nombre_actividad, $id]);
     }
 
     public function eliminarSolicitud($id, $idBiblioteca = null)

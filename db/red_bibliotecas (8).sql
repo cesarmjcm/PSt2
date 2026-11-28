@@ -722,6 +722,8 @@ CREATE TABLE `solicitud` (
   `id` int(10) NOT NULL,
   `id_institucion` int(10) NOT NULL,
   `id_biblioteca` int(10) DEFAULT NULL,
+  `id_espacio_cultural` int(10) DEFAULT NULL,
+  `id_artista` int(10) DEFAULT NULL,
   `nombre_actividad` varchar(100) NOT NULL,
   `fecha_solicitud` date NOT NULL,
   `fecha_registro` datetime NOT NULL DEFAULT current_timestamp(),
@@ -915,6 +917,8 @@ ALTER TABLE `solicitud`
   ADD PRIMARY KEY (`id`),
   ADD KEY `id_institucion` (`id_institucion`),
   ADD KEY `idx_solicitud_id_biblioteca` (`id_biblioteca`),
+  ADD KEY `solicitud_ibfk_espacio` (`id_espacio_cultural`),
+  ADD KEY `solicitud_ibfk_artista` (`id_artista`),
   ADD KEY `solicitud_ibfk_responsable` (`responsable`);
 
 --
@@ -1098,6 +1102,8 @@ ALTER TABLE `parroquia`
 ALTER TABLE `solicitud`
   ADD CONSTRAINT `solicitud_ibfk_1` FOREIGN KEY (`id_institucion`) REFERENCES `institucion` (`id`),
   ADD CONSTRAINT `solicitud_ibfk_biblioteca` FOREIGN KEY (`id_biblioteca`) REFERENCES `biblioteca` (`id`),
+  ADD CONSTRAINT `solicitud_ibfk_espacio` FOREIGN KEY (`id_espacio_cultural`) REFERENCES `espacio_cultural` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `solicitud_ibfk_artista` FOREIGN KEY (`id_artista`) REFERENCES `artista` (`id`) ON DELETE SET NULL,
   ADD CONSTRAINT `solicitud_ibfk_responsable` FOREIGN KEY (`responsable`) REFERENCES `empleado` (`id`);
 
 --

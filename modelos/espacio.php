@@ -30,6 +30,16 @@ class Espacio {
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
+    public function obtenerEspacioConMunicipio($id) {
+        $sql = "SELECT ec.*, p.id_municipio
+                FROM espacio_cultural ec
+                LEFT JOIN parroquia p ON p.id = ec.id_parroquia
+                WHERE ec.id = ?";
+        $stmt = Conexion::conectar()->prepare($sql);
+        $stmt->execute([$id]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
     public function existeNombre($nombre, $idExcluir = null) {
         $sql = "SELECT id FROM espacio_cultural WHERE LOWER(nombre) = LOWER(?)";
         $params = [$nombre];

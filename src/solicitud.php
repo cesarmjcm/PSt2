@@ -1,10 +1,25 @@
 <?php
 require_once __DIR__ . '/../include/guardian.php';
+require_once __DIR__ . '/../modelos/artista.php';
+require_once __DIR__ . '/../modelos/biblioteca.php';
+require_once __DIR__ . '/../modelos/parroquia.php';
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 $esAdmin = (((isset($_SESSION['user_rol']) ? $_SESSION['user_rol'] : (''))) === 'administrador');
 $puedeEditarSolicitudes = $esAdmin || esCoordinador();
+$idBibliotecaSesion = $esAdmin ? 0 : (int) ((guardian_idBibliotecaSesion()));
+$idMunicipioBibliotecaSesion = '';
+if ($idBibliotecaSesion > 0) {
+    $bibliotecasSesion = (new Biblioteca())->mostrarBibliotecas($idBibliotecaSesion);
+    if ($bibliotecasSesion) {
+        $idMunicipioBibliotecaSesion = isset($bibliotecasSesion[0]['id_municipio'])
+            ? (string) $bibliotecasSesion[0]['id_municipio']
+            : '';
+    }
+}
+$artistas = (new Artista())->mostrarArtistas();
+$parroquias = (new Parroquia())->mostrarParroquias();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -12,7 +27,7 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Solicitudes de Escuelas</title>
-    <link rel="stylesheet" href="./css/main.css?v=2">
+    <link rel="stylesheet" href="./css/main.css?v=3">
     <link rel="stylesheet" href="./css/maestro.css">
     <link rel="stylesheet" href="./css/fontawesome-all.min.css">
     <link rel="icon" type="image/png" href="./assets/icon__icey.png">
@@ -58,6 +73,7 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
                             <th>ID</th>
                             <th>Institución</th>
                             <th>Nombre de la actividad</th>
+                            <th>Artista</th>
                             <th>Fecha de la actividad</th>
                             <th>Fecha de registro</th>
                             <th>Hora</th>
@@ -104,11 +120,26 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
                     <label for="campo_hora_solicitud">Hora de solicitud</label>
                     <input type="time" id="campo_hora_solicitud" name="hora_solicitud" required>
                 </div>
-                <div class="config-field">
-                    <label for="campo_biblioteca">Lugar (biblioteca)</label>
-                    <select id="campo_biblioteca" name="biblioteca" required>
-                        <option value="">-- Seleccione --</option>
-                    </select>
+                <div class="config-field config-field--ubicacion">
+                    <label for="campo_ubicacion">Lugar (biblioteca o espacio cultural)</label>
+                    <div class="ubicacion-select-row">
+                        <div>
+                            <select id="campo_ubicacion" name="ubicacion" required>
+                                <option value="">-- Seleccione una ubicación --</option>
+                                <optgroup label="Bibliotecas"></optgroup>
+                                <optgroup label="Espacios culturales"></optgroup>
+                            </select>
+                        </div>
+                        <button type="button"
+                                class="btn-primary btn-agregar-ubicacion"
+                                data-add-location="solicitud"
+                                data-municipio="<?= htmlspecialchars($idMunicipioBibliotecaSesion, ENT_QUOTES, 'UTF-8') ?>"
+                                aria-label="Añadir biblioteca o espacio cultural"
+                                title="Añadir ubicación">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <small>Si el lugar es un espacio cultural, el responsable debe pertenecer a una biblioteca del mismo municipio.</small>
                 </div>
                 <div class="config-field">
                     <label for="campo_empleado">Responsable (empleado)</label>
@@ -117,8 +148,22 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
                     </select>
                 </div>
                 <div class="config-field">
-                    <label for="campo_participantes">Participantes</label>
-                    <input type="number" id="campo_participantes" name="participantes" min="0" max="99999" required>
+                    <label for="campo_participantes">Estimación de participantes</label>
+                    <select id="campo_participantes" name="participantes" required>
+                        <option value="">Seleccione un rango</option>
+                        <option value="25">2 a 50</option>
+                        <option value="75">50 a 100</option>
+                        <option value="100">100 o más</option>
+                    </select>
+                </div>
+                <div class="config-field">
+                    <label for="campo_artista">Artista</label>
+                    <select id="campo_artista" name="id_artista">
+                        <option value="">Seleccione un artista (opcional)</option>
+                        <?php foreach ($artistas as $artista): ?>
+                            <option value="<?= htmlspecialchars((string) $artista['id'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($artista['nombre'], ENT_QUOTES, 'UTF-8') ?></option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
                 <div class="config-field config-field--descripcion">
                     <label for="campo_nombre_actividad">Nombre de la actividad</label>
@@ -145,6 +190,7 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
             </form>
         </div>
     </div>
+    <?php include __DIR__ . '/../include/modal_ubicacion_rapida.php'; ?>
      <script src="./js/header.js?v=<?= filemtime(__DIR__ . '/js/header.js') ?>"></script>
     <script src="./js/reportes.js"></script>
     <script>
@@ -159,7 +205,7 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
             rechazada: ['rechazada', 'cancelada'],
             cancelada: ['cancelada'],
         };
-        const columnasTabla = puedeEditarSolicitudes ? 12 : 11;
+        const columnasTabla = puedeEditarSolicitudes ? 13 : 12;
         const tablaBody = document.getElementById('tablaBody');
         const paginacion = document.getElementById('solicitudPagination');
         const alertBox = document.getElementById('alertBox');
@@ -177,14 +223,18 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
         const buscarSolicitudesForm = document.getElementById('buscarSolicitudesForm');
         const buscarSolicitudes = document.getElementById('buscarSolicitudes');
         const limpiarBusquedaSolicitud = document.getElementById('limpiarBusquedaSolicitud');
-        const campoBiblioteca = document.getElementById('campo_biblioteca');
+        const campoUbicacion = document.getElementById('campo_ubicacion');
         const campoEmpleado = document.getElementById('campo_empleado');
         let instituciones = [];
         let bibliotecas = [];
+        let espacios = [];
         let empleados = [];
+        const idBibliotecaSesion = <?= json_encode($idBibliotecaSesion) ?>;
+        const idMunicipioBibliotecaSesion = <?= json_encode($idMunicipioBibliotecaSesion) ?>;
         const filasPorPagina = 10;
         let paginaActual = 1;
         let solicitudesCargadas = [];
+        let datosFormularioCargados = Promise.resolve();
 
         function normalizarTexto(valor) {
             return String(valor != null ? valor : '')
@@ -223,7 +273,8 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
             modalErrorBox.hidden = true;
         }
 
-        function abrirModalNuevo() {
+        async function abrirModalNuevo() {
+            await datosFormularioCargados;
             formId.value = '';
             modalTitulo.textContent = 'Nueva solicitud';
             solicitudForm.reset();
@@ -231,7 +282,7 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
             establecerFechaMinimaSolicitud();
             ocultarErrorModal();
             llenarInstituciones();
-            llenarBibliotecas();
+            llenarUbicaciones();
             llenarEmpleados();
             restringirEstados('');
             modal.hidden = false;
@@ -258,7 +309,8 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
             return true;
         }
 
-        function abrirModalEditar(solicitud) {
+        async function abrirModalEditar(solicitud) {
+            await datosFormularioCargados;
             formId.value = solicitud.id;
             modalTitulo.textContent = 'Editar solicitud';
             solicitudForm.reset();
@@ -266,13 +318,16 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
             ocultarErrorModal();
             const estadoActual = String(solicitud.estado || 'pendiente').toLowerCase();
             llenarInstituciones(solicitud.id_institucion);
-            llenarBibliotecas(solicitud.id_biblioteca);
-            llenarEmpleados(solicitud.responsable);
+            const tipoUbicacion = solicitud.id_espacio_cultural ? 'espacio' : 'biblioteca';
+            const idUbicacion = solicitud.id_espacio_cultural || solicitud.id_biblioteca;
+            llenarUbicaciones(tipoUbicacion, idUbicacion);
+            llenarEmpleados(solicitud.id_empleado, solicitud.responsable);
             document.getElementById('campo_fecha_solicitud').value = solicitud.fecha_solicitud;
             document.getElementById('campo_hora_solicitud').value = String(solicitud.hora_solicitud || '').slice(0, 5);
-            document.getElementById('campo_participantes').value = solicitud.participantes;
+            seleccionarRangoParticipantes(document.getElementById('campo_participantes'), solicitud.participantes);
             document.getElementById('campo_nombre_actividad').value = solicitud.nombre_actividad || '';
             document.getElementById('campo_descripcion').value = solicitud.descripcion;
+            document.getElementById('campo_artista').value = solicitud.id_artista || '';
             document.getElementById('campo_estado').value = estadoActual;
             restringirEstados(estadoActual);
             modal.hidden = false;
@@ -297,48 +352,93 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
             });
         }
 
-        // El responsable se conserva como nombre; si no está en el maestro,
-        // se muestra temporalmente como opción actual al editar.
-        function agregarOpcionActual(select, texto) {
-            const option = document.createElement('option');
-            option.value = '__actual__';
-            option.textContent = texto;
-            option.selected = true;
-            select.appendChild(option);
+        function seleccionarRangoParticipantes(select, participantes) {
+            const cantidad = Number(participantes);
+            if (!Number.isFinite(cantidad) || cantidad < 2) {
+                select.value = '';
+                return;
+            }
+            select.value = cantidad <= 50 ? '25' : (cantidad < 100 ? '75' : '100');
         }
 
-        function llenarBibliotecas(idActual = '') {
-            const select = document.getElementById('campo_biblioteca');
-            select.innerHTML = '<option value="">-- Seleccione --</option>';
-            bibliotecas.forEach(bib => {
-                const option = document.createElement('option');
-                option.value = bib.id;
-                option.textContent = bib.nombre;
-                option.selected = idActual !== '' && String(bib.id) === String(idActual);
-                select.appendChild(option);
+        function llenarUbicaciones(tipoActual = '', idActual = '') {
+            if (!tipoActual && !idActual && campoUbicacion.value) {
+                const seleccionActual = campoUbicacion.value.split(':');
+                tipoActual = seleccionActual[0];
+                idActual = seleccionActual[1] || '';
+            }
+            const grupos = Array.from(campoUbicacion.querySelectorAll('optgroup'));
+            grupos.forEach(grupo => { grupo.replaceChildren(); });
+            const tipos = [
+                { tipo: 'biblioteca', registros: bibliotecas, etiqueta: 'Bibliotecas' },
+                { tipo: 'espacio', registros: espacios, etiqueta: 'Espacios culturales' },
+            ];
+            tipos.forEach(grupoDatos => {
+                const grupo = grupos.find(item => item.label === grupoDatos.etiqueta);
+                if (!grupo) return;
+                grupoDatos.registros.forEach(registro => {
+                    if (!esAdmin && grupoDatos.tipo === 'biblioteca' && String(registro.id) !== String(idBibliotecaSesion)) return;
+                    if (grupoDatos.tipo === 'espacio' && !registro.id_municipio) return;
+                    if (!esAdmin && grupoDatos.tipo === 'espacio' &&
+                        (!idMunicipioBibliotecaSesion || String(registro.id_municipio) !== String(idMunicipioBibliotecaSesion))) return;
+                    const option = document.createElement('option');
+                    option.value = grupoDatos.tipo + ':' + registro.id;
+                    option.textContent = registro.nombre;
+                    option.dataset.tipo = grupoDatos.tipo;
+                    option.dataset.municipio = String(registro.id_municipio || '');
+                    option.dataset.parroquia = String(registro.id_parroquia || '');
+                    grupo.appendChild(option);
+                });
             });
+            campoUbicacion.value = tipoActual && idActual ? tipoActual + ':' + idActual : '';
         }
 
-        function llenarEmpleados(nombreActual = '') {
-            const select = document.getElementById('campo_empleado');
-            const idBiblioteca = campoBiblioteca.value;
-            select.innerHTML = '<option value="">' + (idBiblioteca ? '-- Seleccione --' : '-- Seleccione primero la biblioteca --') + '</option>';
-            let encontrado = false;
+        function llenarEmpleados(idActual = '', nombreActual = '') {
+            const selectedLocation = campoUbicacion.selectedOptions[0];
+            const tipoUbicacion = selectedLocation ? selectedLocation.dataset.tipo : '';
+            const idUbicacion = campoUbicacion.value.split(':')[1] || '';
+            const municipioUbicacion = selectedLocation ? selectedLocation.dataset.municipio : '';
+            campoEmpleado.innerHTML = '<option value="">' +
+                (tipoUbicacion ? '-- Seleccione --' : '-- Seleccione primero la ubicación --') + '</option>';
+            let empleadoSeleccionado = false;
             empleados.forEach(emp => {
-                // Solo empleados de la biblioteca elegida arriba
-                if (!idBiblioteca || String(emp.id_biblioteca) !== String(idBiblioteca)) return;
+                const bibliotecaEmpleado = bibliotecas.find(bib => String(bib.id) === String(emp.id_biblioteca));
+                if (!bibliotecaEmpleado) return;
+                if (tipoUbicacion === 'biblioteca' && String(emp.id_biblioteca) !== String(idUbicacion)) return;
+                if (tipoUbicacion === 'espacio' &&
+                    (!municipioUbicacion || String(bibliotecaEmpleado.id_municipio) !== String(municipioUbicacion))) return;
+                if (!tipoUbicacion) return;
                 const nombreCompleto = `${emp.nombre} ${emp.apellido}`.trim();
                 const option = document.createElement('option');
                 option.value = emp.id;
-                option.textContent = nombreCompleto;
-                if (nombreActual && normalizarTexto(nombreCompleto) === normalizarTexto(nombreActual)) {
+                option.textContent = tipoUbicacion === 'espacio'
+                    ? `${nombreCompleto} — ${bibliotecaEmpleado.nombre}`
+                    : nombreCompleto;
+                if (idActual && String(emp.id) === String(idActual)) {
                     option.selected = true;
-                    encontrado = true;
+                    empleadoSeleccionado = true;
+                } else if (!idActual && nombreActual && normalizarTexto(nombreCompleto) === normalizarTexto(nombreActual)) {
+                    option.selected = true;
+                    empleadoSeleccionado = true;
                 }
-                select.appendChild(option);
+                campoEmpleado.appendChild(option);
             });
-            if (nombreActual && !encontrado) agregarOpcionActual(select, nombreActual);
+            if (!empleadoSeleccionado) campoEmpleado.value = '';
         }
+
+        function ubicacionCreada(ubicacion) {
+            const registro = {
+                id: ubicacion.id,
+                nombre: ubicacion.nombre,
+                id_parroquia: ubicacion.id_parroquia,
+                id_municipio: ubicacion.id_municipio,
+            };
+            const registros = ubicacion.tipo === 'biblioteca' ? bibliotecas : espacios;
+            registros.push(registro);
+            llenarUbicaciones(ubicacion.tipo, ubicacion.id);
+            campoUbicacion.dispatchEvent(new Event('change'));
+        }
+        window.agregarUbicacionCreada = ubicacionCreada;
 
         function textoSeleccionado(select) {
             const option = select.selectedOptions[0];
@@ -372,11 +472,30 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
                 const resp = await fetch('../controladores/biblioteca_contr.php?action=listar');
                 const json = await resp.json();
                 if (json.success) {
+                    const seleccionActual = campoUbicacion.value.split(':');
+                    const empleadoActual = campoEmpleado.value;
                     bibliotecas = json.data;
-                    llenarBibliotecas();
+                    llenarUbicaciones(seleccionActual[0], seleccionActual[1]);
+                    llenarEmpleados(empleadoActual);
                 }
             } catch (e) {
                 console.error('No se pudieron cargar las bibliotecas', e);
+            }
+        }
+
+        async function cargarEspacios() {
+            try {
+                const resp = await fetch('../controladores/espacio_contr.php?action=listar');
+                const json = await resp.json();
+                if (json.success) {
+                    const seleccionActual = campoUbicacion.value.split(':');
+                    const empleadoActual = campoEmpleado.value;
+                    espacios = json.data;
+                    llenarUbicaciones(seleccionActual[0], seleccionActual[1]);
+                    llenarEmpleados(empleadoActual);
+                }
+            } catch (e) {
+                console.error('No se pudieron cargar los espacios culturales', e);
             }
         }
 
@@ -386,7 +505,7 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
                 const json = await resp.json();
                 if (json.success) {
                     empleados = json.data;
-                    llenarEmpleados();
+                    llenarEmpleados(campoEmpleado.value);
                 }
             } catch (e) {
                 console.error('No se pudieron cargar los empleados', e);
@@ -426,12 +545,13 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
                     <td>${row.id}</td>
                     <td>${escapeHtml(row.institucion)}</td>
                     <td>${escapeHtml(row.nombre_actividad)}</td>
+                    <td>${escapeHtml(row.artista)}</td>
                     <td>${escapeHtml(row.fecha_solicitud)}</td>
                     <td>${escapeHtml(String(row.fecha_registro || '').replace('T', ' ').slice(0, 16))}</td>
                     <td>${escapeHtml(row.hora_solicitud)}</td>
                     <td>${escapeHtml(row.lugar)}</td>
                     <td>${escapeHtml(row.responsable)}</td>
-                    <td>${escapeHtml(row.participantes)}</td>
+                    <td>${escapeHtml(formatearEstimacionParticipantes(row.participantes))}</td>
                     <td>${escapeHtml(row.descripcion)}</td>
                     <td>${escapeHtml(formatearEstado(row.estado))}</td>
                     ${puedeEditarSolicitudes ? `<td class="col-acciones">
@@ -497,6 +617,12 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
                 .replace(/'/g, '&#039;');
         }
 
+        function formatearEstimacionParticipantes(participantes) {
+            const cantidad = Number(participantes);
+            if (!Number.isFinite(cantidad) || cantidad < 2) return '';
+            return cantidad <= 50 ? '2 a 50' : (cantidad < 100 ? '50 a 100' : '100 o más');
+        }
+
         function abrirConfirmarEliminar(id) {
             if (!confirm('¿Eliminar esta solicitud? Esta acción no se puede deshacer.')) {
                 return;
@@ -524,28 +650,29 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
 
             const data = {
                 id_institucion: document.getElementById('campo_id_institucion').value,
-                id_biblioteca: campoBiblioteca.value,
+                ubicacion: campoUbicacion.value,
                 id_empleado: campoEmpleado.value,
                 fecha_solicitud: document.getElementById('campo_fecha_solicitud').value,
                 hora_solicitud: document.getElementById('campo_hora_solicitud').value,
-                lugar: textoSeleccionado(campoBiblioteca),
+                lugar: textoSeleccionado(campoUbicacion),
                 responsable: textoSeleccionado(campoEmpleado),
                 participantes: document.getElementById('campo_participantes').value,
+                id_artista: document.getElementById('campo_artista').value,
                 nombre_actividad: document.getElementById('campo_nombre_actividad').value.trim(),
                 descripcion: document.getElementById('campo_descripcion').value.trim(),
                 estado: document.getElementById('campo_estado').value,
             };
 
             if (!data.id_institucion) { mostrarErrorModal('Seleccione una institución.'); return; }
-            if (!data.id_biblioteca) { mostrarErrorModal('Seleccione la biblioteca de la solicitud.'); return; }
+            if (!data.ubicacion) { mostrarErrorModal('Seleccione la biblioteca o el espacio cultural de la solicitud.'); return; }
             if (!data.id_empleado) { mostrarErrorModal('Seleccione el empleado responsable.'); return; }
             if (!data.fecha_solicitud) { mostrarErrorModal('Seleccione la fecha de la actividad.'); return; }
             if (!validarAnticipacionFechaActividad()) return;
             if (!data.hora_solicitud) { mostrarErrorModal('Indique la hora de la solicitud.'); return; }
-            if (!data.lugar) { mostrarErrorModal('Seleccione la biblioteca (lugar) de la solicitud.'); return; }
+            if (!data.lugar) { mostrarErrorModal('Seleccione la ubicación de la solicitud.'); return; }
             if (!data.responsable) { mostrarErrorModal('Seleccione el empleado responsable de la solicitud.'); return; }
             if (!data.nombre_actividad) { mostrarErrorModal('Indique el nombre de la actividad.'); return; }
-            if (data.participantes === '') { mostrarErrorModal('Indique la cantidad de participantes.'); return; }
+            if (data.participantes === '') { mostrarErrorModal('Seleccione una estimación de participantes.'); return; }
 
             const body = new URLSearchParams();
             const esEdicion = formId.value !== '';
@@ -598,14 +725,17 @@ $puedeEditarSolicitudes = $esAdmin || esCoordinador();
             }
         });
 
-        // Al cambiar la biblioteca, se recarga la lista de responsables
-        campoBiblioteca.addEventListener('change', () => llenarEmpleados());
+        campoUbicacion.addEventListener('change', () => llenarEmpleados());
 
-        cargarInstituciones();
-        cargarBibliotecas();
-        cargarEmpleados();
+        datosFormularioCargados = Promise.all([
+            cargarInstituciones(),
+            cargarBibliotecas(),
+            cargarEspacios(),
+            cargarEmpleados(),
+        ]);
         cargarSolicitudes();
     })();
     </script>
+    <script src="./js/ubicacion_rapida.js?v=<?= filemtime(__DIR__ . '/js/ubicacion_rapida.js') ?>"></script>
 </body>
 </html>

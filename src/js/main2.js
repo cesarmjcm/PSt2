@@ -184,6 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const planFecha = document.getElementById('plan-fecha');
         const planHora = document.getElementById('plan-hora');
         const planParticipantes = document.getElementById('plan-participantes');
+        const planArtista = document.getElementById('plan-artista');
         const planUbicacion = document.getElementById('plan-ubicacion');
         const selectMunicipio = document.getElementById('planificacion-municipios');
         const selectParroquia = document.getElementById('plan-parroquia');
@@ -207,6 +208,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (planParticipantes) {
             window.seleccionarRangoParticipantes(planParticipantes, solicitud.participantes);
         }
+        if (planArtista) {
+            planArtista.value = solicitud.id_artista || '';
+        }
         if (selectMunicipio && selectParroquia && solicitud.municipio_id && solicitud.parroquia_id) {
             selectMunicipio.value = String(solicitud.municipio_id);
             selectMunicipio.dispatchEvent(new Event('change', { bubbles: true }));
@@ -219,11 +223,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         if (planUbicacion) {
-            const bibliotecaNombre = (solicitud.lugar || '').trim().toLowerCase();
+            const esEspacio = Number(solicitud.id_espacio_cultural) > 0;
+            const tipo = esEspacio ? 'espacio' : 'biblioteca';
+            const idUbicacion = esEspacio ? solicitud.id_espacio_cultural : solicitud.id_biblioteca;
+            const lugarNombre = (solicitud.lugar || '').trim().toLowerCase();
             const bibliotecaEncontrada = Array.from(planUbicacion.options).find(opt =>
-                opt.dataset.tipo === 'biblioteca' &&
-                ((solicitud.id_biblioteca && opt.value === 'biblioteca:' + solicitud.id_biblioteca) ||
-                    (!solicitud.id_biblioteca && opt.textContent.trim().toLowerCase() === bibliotecaNombre))
+                opt.dataset.tipo === tipo &&
+                ((idUbicacion && opt.value === tipo + ':' + idUbicacion) ||
+                    (!idUbicacion && opt.textContent.trim().toLowerCase() === lugarNombre))
             );
 
             if (bibliotecaEncontrada) {

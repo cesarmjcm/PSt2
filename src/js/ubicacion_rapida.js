@@ -22,7 +22,7 @@
             select.value = '';
             return;
         }
-        select.value = valor <= 50 ? '25' : (valor <= 100 ? '75' : '100');
+        select.value = valor <= 50 ? '25' : (valor < 100 ? '75' : '100');
     };
 
     function tipoSeleccionado() {
@@ -58,9 +58,25 @@
     }
 
     function abrirModal(boton) {
-        selectorDestino = document.getElementById(
-            boton.dataset.addLocation === 'editar' ? 'editar-ubicacion' : 'plan-ubicacion'
-        );
+        const destinos = {
+            plan: {
+                ubicacion: 'plan-ubicacion',
+                municipio: 'planificacion-municipios',
+                parroquia: 'plan-parroquia',
+            },
+            editar: {
+                ubicacion: 'editar-ubicacion',
+                municipio: 'editar-municipio',
+                parroquia: 'editar-parroquia',
+            },
+            solicitud: {
+                ubicacion: 'campo_ubicacion',
+                municipio: null,
+                parroquia: null,
+            },
+        };
+        const destino = destinos[boton.dataset.addLocation];
+        selectorDestino = destino ? document.getElementById(destino.ubicacion) : null;
         if (!selectorDestino) return;
 
         form.reset();
@@ -71,16 +87,14 @@
         });
         actualizarCamposTipo();
 
-        const idParroquiaActual = document.getElementById(
-            boton.dataset.addLocation === 'editar' ? 'editar-parroquia' : 'plan-parroquia'
-        );
+        const idParroquiaActual = destino.parroquia ? document.getElementById(destino.parroquia) : null;
         const parroquiaElegida = idParroquiaActual && idParroquiaActual.selectedOptions[0]
             ? idParroquiaActual.selectedOptions[0].dataset.id
             : '';
-        const municipioActual = document.getElementById(
-            boton.dataset.addLocation === 'editar' ? 'editar-municipio' : 'planificacion-municipios'
-        );
-        const municipioId = municipioActual ? municipioActual.value : '';
+        const municipioActual = destino.municipio ? document.getElementById(destino.municipio) : null;
+        const municipioId = municipioActual && municipioActual.value
+            ? municipioActual.value
+            : (boton.dataset.municipio || '');
         Array.from(selectorParroquia.options).slice(1).forEach(opcion => {
             opcion.disabled = Boolean(municipioId) && opcion.dataset.municipio !== municipioId;
         });
