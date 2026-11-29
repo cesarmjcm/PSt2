@@ -171,6 +171,135 @@ nav {
 .metric-info h3 { margin: 0; font-size: 1rem; color: #555; }
 .metric-card i { font-size: 2rem; color: #99a0be; }
 
+/* ---- Resumen de estados del mes (barra) ----
+   Colores de estado: los mismos de las filas del calendario (.activity-status--*).
+   "Reprogramada" no existía, por eso usa violeta para no confundirse con el azul de "confirmada". */
+.dashboard__subtitle {
+    margin: 0 0 14px;
+    font-size: 1.1rem;
+    color: #25346b;
+}
+
+.estado-mes {
+    background: #ffffff;
+    padding: 26px 30px 28px;
+    border-radius: 20px;
+    box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.08);
+    border: 1px solid #99a0be;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 30px;
+}
+
+.estado-mes__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.estado-mes__total {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.estado-mes__total-num {
+    font-size: 2.75rem;
+    line-height: 1;
+    font-weight: bold;
+    color: #25346b;
+}
+
+.estado-mes__total-text {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: #25346b;
+}
+
+.estado-mes__resumen {
+    font-size: 1.25rem;
+    color: #666b7a;
+}
+
+.estado-mes__bar {
+    display: flex;
+    gap: 2px;
+    height: 36px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #eceef6;
+}
+
+.estado-mes__seg {
+    flex: 1 1 0;
+    min-width: 0;
+    line-height: 36px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 1rem;
+    font-weight: bold;
+}
+
+.estado-mes__seg--ejecutada { background: #22c55e; }
+.estado-mes__seg--cancelada { background: #ef4444; }
+.estado-mes__seg--reprogramada { background: #8b5cf6; }
+.estado-mes__seg--pendiente { background: #fbbf24; }
+.estado-mes__seg--confirmada { background: #bfdbfe; color: #1e40af; }
+
+.estado-mes__vacio {
+    flex: 1;
+    line-height: 36px;
+    text-align: center;
+    font-weight: bold;
+    color: #25346b;
+}
+
+.estado-mes__vacio[hidden] { display: none; }
+
+.estado-mes__leyenda {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 32px;
+}
+
+.estado-mes__leyenda li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.95rem;
+    color: #222222;
+}
+
+.estado-mes__leyenda strong { color: #25346b; }
+
+.estado-mes__punto {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+.estado-mes__punto--ejecutada { background: #22c55e; }
+.estado-mes__punto--cancelada { background: #ef4444; }
+.estado-mes__punto--reprogramada { background: #8b5cf6; }
+.estado-mes__punto--pendiente { background: #fbbf24; }
+.estado-mes__punto--confirmada { background: #bfdbfe; border: 1px solid #3b82f6; }
+
+@media (max-width: 600px) {
+    .estado-mes { padding: 20px; }
+    .estado-mes__total-num { font-size: 2.2rem; }
+    .estado-mes__total-text,
+    .estado-mes__resumen { font-size: 1rem; }
+}
+
 .btn-primary {
     
     margin-bottom: 20px;
