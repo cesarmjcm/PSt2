@@ -4,6 +4,31 @@ require_once __DIR__ . '/../helpers/validador.php';
 
 class Actividad {
 
+    // Reprogramación: no hay columna para guardarla. Cuando al editar una actividad cambia su fecha,
+    // el controlador deja en la bitácora (acción "Editar") un detalle con este formato:
+    //   "Actividad #12 actualizada: Nombre | reprogramada: 2026-11-10 -> 2026-11-20"
+    // Este método lee esos registros y devuelve [id_actividad => fecha que tenía la primera vez que se reprogramó].
+    private function fechasOriginalesDesdeBitacora()
+    {
+        $mapa = [];
+        try {
+            $stmt = Conexion::conectar()->query(
+                "SELECT detalle FROM bitacora WHERE accion = 'Editar' AND detalle LIKE '%| reprogramada: %' ORDER BY id ASC"
+            );
+            while ($fila = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                if (preg_match('/^Actividad #(\d+) actualizada:.*\| reprogramada: (\d{4}-\d{2}-\d{2}) -> (\d{4}-\d{2}-\d{2})$/s', $fila['detalle'], $m)) {
+                    $idAct = (int) $m[1];
+                    if (!isset($mapa[$idAct])) {
+                        $mapa[$idAct] = $m[2];
+                    }
+                }
+            }
+        } catch (Exception $e) {
+            error_log('[Actividad::fechasOriginalesDesdeBitacora] ' . $e->getMessage());
+        }
+        return $mapa;
+    }
+
     // Convierte los nombres de parroquia y comuna que llegan del formulario en ids.
     // Solo se guarda actividad.id_comuna: la parroquia y el municipio se obtienen
     // con JOINs (actividad -> comuna -> parroquia -> municipio), la comuna hace de "puente".
@@ -243,6 +268,15 @@ class Actividad {
         $stmt = Conexion::conectar()->prepare($sql);
         $stmt->execute($idBiblioteca !== null ? [$idBiblioteca, $idBiblioteca, $idBiblioteca] : []);
         $actividades = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Fecha original de las actividades reprogramadas (null si nunca se les cambió la fecha).
+        $fechasOriginales = $this->fechasOriginalesDesdeBitacora();
+        foreach ($actividades as &$filaActividad) {
+            $idAct = (int) $filaActividad['id'];
+            $filaActividad['fecha_original'] = (isset($fechasOriginales[$idAct]) ? $fechasOriginales[$idAct] : null);
+        }
+        unset($filaActividad);
+
         return array_map([$this, 'normalizarDiaSemana'], $actividades);
     }
 
