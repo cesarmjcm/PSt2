@@ -205,7 +205,14 @@ class ActividadController
             $updated = $this->model->actualizarActividadCompleta($id, $data);
             if ($updated) {
                 if (!empty($_SESSION['user_id'])) {
-                    $okBitacora = registrar_bitacora($this->conex, $_SESSION['user_id'], 'Editar', 'Actividad', "Actividad #$id actualizada: " . $data['nombre']);
+                    $detalleBitacora = "Actividad #$id actualizada: " . $data['nombre'];
+                    // Si cambió la fecha, queda anotado en la bitácora: así el panel sabe que fue reprogramada.
+                    $fechaAnterior = substr((string) (isset($actual['fecha']) ? $actual['fecha'] : ''), 0, 10);
+                    $fechaNueva = substr((string) (isset($data['fecha']) ? $data['fecha'] : ''), 0, 10);
+                    if ($fechaAnterior !== '' && $fechaNueva !== '' && $fechaAnterior !== $fechaNueva) {
+                        $detalleBitacora .= " | reprogramada: $fechaAnterior -> $fechaNueva";
+                    }
+                    $okBitacora = registrar_bitacora($this->conex, $_SESSION['user_id'], 'Editar', 'Actividad', $detalleBitacora);
                     if (!$okBitacora) {
                         error_log('[ActividadController::actualizar] La actividad #' . $id . ' se actualizó, pero registrar_bitacora() falló.');
                     }
