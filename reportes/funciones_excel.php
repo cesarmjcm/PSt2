@@ -129,23 +129,23 @@ function columnasAgendaExcel()
         array('etiqueta' => 'PARROQUIA', 'ancho' => 90, 'origen' => 'parroquia', 'estilo' => 'dato'),
         array('etiqueta' => 'ESPACIO CULTURAL', 'ancho' => 110, 'origen' => 'lugar', 'estilo' => 'dato'),
         array('etiqueta' => 'COMUNA', 'ancho' => 90, 'origen' => 'comuna', 'estilo' => 'dato'),
-        array('etiqueta' => 'MENCIONE EXPRESIONES CULTURALES QUE ESTARAN PRESENTES EN LA ACTIVIDAD (CANTO, RITMO, DANZA, ENTRE OTROS; ESPECIFÍQUE)', 'ancho' => 140, 'origen' => 'vacio', 'estilo' => 'dato'),
-        array('etiqueta' => 'INDIQUE ORGANIZACIÓN POPULAR QUE PARTICIPARA EN LA ACTIVIDAD            (EN CASO DE HABER PARTICIPACIÓN)', 'ancho' => 130, 'origen' => 'vacio', 'estilo' => 'dato'),
-        array('etiqueta' => 'REQUERIMIENTO', 'ancho' => 90, 'origen' => 'vacio', 'estilo' => 'dato'),
+        array('etiqueta' => 'MENCIONE EXPRESIONES CULTURALES QUE ESTARAN PRESENTES EN LA ACTIVIDAD (CANTO, RITMO, DANZA, ENTRE OTROS; ESPECIFÍQUE)', 'ancho' => 140, 'origen' => 'expresiones_culturales', 'estilo' => 'dato'),
+        array('etiqueta' => 'INDIQUE ORGANIZACIÓN POPULAR QUE PARTICIPARA EN LA ACTIVIDAD            (EN CASO DE HABER PARTICIPACIÓN)', 'ancho' => 130, 'origen' => 'organizacion_popular', 'estilo' => 'dato'),
+        array('etiqueta' => 'REQUERIMIENTO', 'ancho' => 90, 'origen' => 'requerimiento', 'estilo' => 'dato'),
         array('etiqueta' => 'COORDINACIÓN RESPONSABLE DE LA UNIDAD', 'ancho' => 110, 'origen' => 'coordinacion', 'estilo' => 'dato'),
         array('etiqueta' => 'RESPONSABLE DE LA ACTIVIDAD', 'ancho' => 110, 'origen' => 'responsable', 'estilo' => 'dato'),
         array('etiqueta' => 'NUMERO DE TELÉFONO DEL RESPONSABLE DE LA ACTIVIDAD', 'ancho' => 100, 'origen' => 'telefono', 'estilo' => 'dato'),
         array('etiqueta' => '¿CREE USTED QUE ESTA ACTIVIDAD SERIA DE IMPACTO COMUNICACIONAL? (VISIBLE EN LA AGENDA CULTURAL CON MEDIANA O GRAN AFLUENCIA DE BENEFICIARIOS)', 'ancho' => 150, 'origen' => 'impacto_comunicacional', 'estilo' => 'dato'),
         array('etiqueta' => 'CODIGO LINK', 'ancho' => 90, 'origen' => 'codigo', 'estilo' => 'codigo'),
         array('etiqueta' => 'ESTATUS', 'ancho' => 90, 'origen' => 'estatus', 'estilo' => 'dato'),
-        array('etiqueta' => "OBSERVACIONES:\n(SIN NOVEDAD O MOTIVO DE LA SUSPENSION DE LA ACTIVIDAD)\nNOTA: NO SE REPROGRAMAN ACTIVIDADES", 'ancho' => 160, 'origen' => 'vacio', 'estilo' => 'dato'),
-        array('etiqueta' => '¿CERRADA?', 'ancho' => 70, 'origen' => 'vacio', 'estilo' => 'dato'),
-        array('etiqueta' => 'ADULTA MAYOR MUJER', 'ancho' => 60, 'origen' => 'vacio', 'estilo' => 'dato'),
-        array('etiqueta' => 'ADULTO MAYOR HOMBRE', 'ancho' => 60, 'origen' => 'vacio', 'estilo' => 'dato'),
-        array('etiqueta' => 'MUJER', 'ancho' => 50, 'origen' => 'vacio', 'estilo' => 'dato'),
-        array('etiqueta' => 'HOMBRE', 'ancho' => 50, 'origen' => 'vacio', 'estilo' => 'dato'),
-        array('etiqueta' => 'NIÑAS', 'ancho' => 50, 'origen' => 'vacio', 'estilo' => 'dato'),
-        array('etiqueta' => 'NIÑOS', 'ancho' => 50, 'origen' => 'vacio', 'estilo' => 'dato'),
+        array('etiqueta' => "OBSERVACIONES:\n(SIN NOVEDAD O MOTIVO DE LA SUSPENSION DE LA ACTIVIDAD)\nNOTA: NO SE REPROGRAMAN ACTIVIDADES", 'ancho' => 160, 'origen' => 'observaciones', 'estilo' => 'dato'),
+        array('etiqueta' => '¿CERRADA?', 'ancho' => 70, 'origen' => 'cerrada', 'estilo' => 'dato'),
+        array('etiqueta' => 'ADULTA MAYOR MUJER', 'ancho' => 60, 'origen' => 'adulta_mayor_mujer', 'estilo' => 'dato'),
+        array('etiqueta' => 'ADULTO MAYOR HOMBRE', 'ancho' => 60, 'origen' => 'adulto_mayor_hombre', 'estilo' => 'dato'),
+        array('etiqueta' => 'MUJER', 'ancho' => 50, 'origen' => 'mujer', 'estilo' => 'dato'),
+        array('etiqueta' => 'HOMBRE', 'ancho' => 50, 'origen' => 'hombre', 'estilo' => 'dato'),
+        array('etiqueta' => 'NIÑAS', 'ancho' => 50, 'origen' => 'ninas', 'estilo' => 'dato'),
+        array('etiqueta' => 'NIÑOS', 'ancho' => 50, 'origen' => 'ninos', 'estilo' => 'dato'),
         array('etiqueta' => 'ARTISTAS INVOLUCRADOS', 'ancho' => 90, 'origen' => 'artista', 'estilo' => 'dato'),
         array('etiqueta' => 'TOTAL BENEFICIADOS', 'ancho' => 70, 'origen' => 'participantes', 'estilo' => 'dato'),
     );
@@ -154,7 +154,7 @@ function columnasAgendaExcel()
 // Opciones de la lista desplegable de la columna ESTATUS.
 function opcionesEstatusAgendaExcel()
 {
-    return array('EJECUTADA', 'SUSPENDIDA', 'NO PLANIFICADA');
+    return array('EJECUTADA', 'SUSPENDIDA', 'NO PLANIFICADA', 'PENDIENTE', 'CONFIRMADA');
 }
 
 function valorAgendaExcel(array $fila, $origen, $numeroFila)
@@ -181,6 +181,17 @@ function valorAgendaExcel(array $fila, $origen, $numeroFila)
         case 'nivel_impacto':
         case 'responsable':
         case 'artista':
+        case 'expresiones_culturales':
+        case 'organizacion_popular':
+        case 'requerimiento':
+        case 'impacto_comunicacional':
+        case 'observaciones':
+        case 'adulta_mayor_mujer':
+        case 'adulto_mayor_hombre':
+        case 'mujer':
+        case 'hombre':
+        case 'ninas':
+        case 'ninos':
             return valorColumnaExcel($fila, array('clave' => $origen));
         case 'lugar':
             return valorColumnaExcel($fila, array('claves' => array('espacio_cultural', 'biblioteca')));
@@ -196,11 +207,19 @@ function valorAgendaExcel(array $fila, $origen, $numeroFila)
         case 'codigo':
             $id = (int) (isset($fila['id']) ? $fila['id'] : 0);
             return 'MPPC-YAR-' . str_pad((string) $id, 5, '0', STR_PAD_LEFT);
-        case 'impacto_comunicacional':
-            $nivel = strtolower(trim((string) (isset($fila['nivel_impacto']) ? $fila['nivel_impacto'] : '')));
-            return in_array($nivel, array('municipal', 'estadal', 'nacional'), true) ? 'SI' : 'NO';
+        case 'cerrada':
+            if (!isset($fila['cerrada']) || $fila['cerrada'] === '') {
+                return '';
+            }
+            return (int) $fila['cerrada'] === 1 ? 'SI' : 'NO';
         case 'estatus':
             $estado = strtolower(trim((string) (isset($fila['estado']) ? $fila['estado'] : '')));
+            if ($estado === 'pendiente') {
+                return 'PENDIENTE';
+            }
+            if ($estado === 'confirmada') {
+                return 'CONFIRMADA';
+            }
             if ($estado === 'ejecutada') {
                 return 'EJECUTADA';
             }
