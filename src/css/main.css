@@ -589,6 +589,12 @@ tbody tr:nth-child(even){
 	background: transparent;
 }
 
+.actividad-poblacion-grid{
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0 12px;
+}
+
 .planificacion-group legend{
 	font-weight: 700;
 	color: #25346b;

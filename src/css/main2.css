@@ -431,7 +431,7 @@ nav {
     margin: 0;
 }
 
-.close-button-ubicacion {
+.modal-ubicacion-rapida__header .close-button-ubicacion {
     border: 0;
     background: transparent;
     color: #25346b;
@@ -470,11 +470,30 @@ nav {
     gap: 0 16px;
 }
 
+.actividad-poblacion-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+}
+
 .ubicacion-rapida-acciones {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: 10px;
     margin-top: 12px;
+}
+
+.ubicacion-rapida-acciones > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 40px;
+    margin: 0;
+    padding: 0 20px;
+    font-size: 0.95rem;
+    line-height: 1;
 }
 
 .form-aviso--error {
@@ -618,6 +637,10 @@ fieldset{
     padding: 0;
     margin: 0;
     min-width: 0;
+}
+
+.container__planificacion > form {
+    width: 100%;
 }
 
 .planificacion-grid{
@@ -1178,9 +1201,6 @@ fieldset{
     .planificacion-grid {
         grid-template-columns: 1fr;
     }
-    .planificacion-group{
-        flex-direction: column;
-    }
     .planificacion-group--wide {
         grid-column: 1;
     }
@@ -1200,4 +1220,9 @@ fieldset{
         width: 100%;
         margin-bottom: 14px;
     }
+}
+
+.modal,
+.modal * {
+    border-radius: 0;
 }

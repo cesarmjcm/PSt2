@@ -233,6 +233,18 @@ class Actividad {
                 a.id_espacio_cultural,
                 a.id_tipo_actividad,
                 a.id_artista,
+                a.expresiones_culturales,
+                a.organizacion_popular,
+                a.requerimiento,
+                a.impacto_comunicacional,
+                a.observaciones,
+                a.cerrada,
+                a.adulta_mayor_mujer,
+                a.adulto_mayor_hombre,
+                a.mujer,
+                a.hombre,
+                a.ninas,
+                a.ninos,
                 CONCAT(er.nombre, ' ', er.apellido) AS responsable,
                 a.responsable AS id_empleado,
                 er.telefono AS telefono_responsable,
@@ -308,6 +320,32 @@ class Actividad {
         $nivelImpacto = trim((isset($d['nivel_impacto']) ? $d['nivel_impacto'] : ('')));
         if ($nivelImpacto !== '' && !Validador::esTextoValido($nivelImpacto, 2, 20)) {
             $errors[] = 'Nivel de impacto inválido.';
+        }
+
+        $impactoComunicacional = trim((string) ((isset($d['impacto_comunicacional']) ? $d['impacto_comunicacional'] : '')));
+        if (!in_array($impactoComunicacional, ['', 'SI', 'NO'], true)) {
+            $errors[] = 'Impacto comunicacional inválido.';
+        }
+
+        $cerrada = (string) ((isset($d['cerrada']) ? $d['cerrada'] : '0'));
+        if (!in_array($cerrada, ['0', '1'], true)) {
+            $errors[] = 'El estado de cierre de la actividad es inválido.';
+        }
+
+        $organizacionPopular = (string) ((isset($d['organizacion_popular']) ? $d['organizacion_popular'] : ''));
+        $longitudOrganizacion = function_exists('mb_strlen')
+            ? mb_strlen($organizacionPopular, 'UTF-8')
+            : strlen($organizacionPopular);
+        if ($longitudOrganizacion > 100) {
+            $errors[] = 'La organización popular no puede superar 100 caracteres.';
+        }
+
+        foreach (['adulta_mayor_mujer', 'adulto_mayor_hombre', 'mujer', 'hombre', 'ninas', 'ninos'] as $campoPoblacion) {
+            $cantidad = (string) ((isset($d[$campoPoblacion]) ? $d[$campoPoblacion] : '0'));
+            if (!preg_match('/^\d+$/D', $cantidad) || !Validador::esEnteroNoNegativo($cantidad, 2147483647)) {
+                $errors[] = 'Las cantidades de participantes por grupo deben ser enteros no negativos.';
+                break;
+            }
         }
 
         if (!Validador::esFechaValida(trim((isset($d['fecha']) ? $d['fecha'] : (''))))) {
@@ -529,14 +567,22 @@ class Actividad {
             $idNivel = !empty($d['nivel_impacto']) ? $this->buscarOCrearId($pdo, 'nivel_impacto', 'nombre_impacto', $d['nivel_impacto']) : null;
             $idArtista = !empty($d['id_artista']) ? (int) $d['id_artista'] : null;
             list(, $idComuna) = $this->resolverUbicacion($pdo, $d);
-            $sql = "INSERT INTO actividad (nombre, descripcion, objetivo, participantes, fecha, hora, dia_semana, id_biblioteca, id_espacio_cultural, id_tipo_actividad, estado, responsable, id_nivel_impacto, id_artista, id_comuna)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            $sql = "INSERT INTO actividad (nombre, descripcion, objetivo, participantes, fecha, hora, dia_semana, id_biblioteca, id_espacio_cultural, id_tipo_actividad, estado, responsable, id_nivel_impacto, id_artista, id_comuna, expresiones_culturales, organizacion_popular, requerimiento, impacto_comunicacional, observaciones, cerrada, adulta_mayor_mujer, adulto_mayor_hombre, mujer, hombre, ninas, ninos)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             $stmt = $pdo->prepare($sql);
             $stmt->execute([
                 $d['nombre'], $d['descripcion'], $d['objetivo'],
                 $d['participantes'], $d['fecha'], $d['hora'] ?: null, $d['dia_semana'], $idBiblioteca,
                 $idEspacioCultural, $d['id_tipo_actividad'], (isset($d['estado']) ? $d['estado'] : ('pendiente')),
-                $d['responsable'] ?: null, $idNivel, $idArtista, $idComuna
+                $d['responsable'] ?: null, $idNivel, $idArtista, $idComuna,
+                $d['expresiones_culturales'] !== '' ? $d['expresiones_culturales'] : null,
+                $d['organizacion_popular'] !== '' ? $d['organizacion_popular'] : null,
+                $d['requerimiento'] !== '' ? $d['requerimiento'] : null,
+                $d['impacto_comunicacional'] !== '' ? $d['impacto_comunicacional'] : null,
+                $d['observaciones'] !== '' ? $d['observaciones'] : null,
+                (int) $d['cerrada'],
+                (int) $d['adulta_mayor_mujer'], (int) $d['adulto_mayor_hombre'],
+                (int) $d['mujer'], (int) $d['hombre'], (int) $d['ninas'], (int) $d['ninos']
             ]);
             $idActividad = (int)$pdo->lastInsertId();
 
@@ -564,13 +610,22 @@ class Actividad {
             $idNivel = !empty($d['nivel_impacto']) ? $this->buscarOCrearId($pdo, 'nivel_impacto', 'nombre_impacto', $d['nivel_impacto']) : null;
             $idArtista = !empty($d['id_artista']) ? (int) $d['id_artista'] : null;
             list(, $idComuna) = $this->resolverUbicacion($pdo, $d);
-            $sql = "UPDATE actividad SET nombre=?, descripcion=?, objetivo=?, participantes=?, fecha=?, hora=?, dia_semana=?, id_biblioteca=?, id_espacio_cultural=?, id_tipo_actividad=?, estado=?, responsable=?, id_nivel_impacto=?, id_artista=?, id_comuna=? WHERE id=?";
+            $sql = "UPDATE actividad SET nombre=?, descripcion=?, objetivo=?, participantes=?, fecha=?, hora=?, dia_semana=?, id_biblioteca=?, id_espacio_cultural=?, id_tipo_actividad=?, estado=?, responsable=?, id_nivel_impacto=?, id_artista=?, id_comuna=?, expresiones_culturales=?, organizacion_popular=?, requerimiento=?, impacto_comunicacional=?, observaciones=?, cerrada=?, adulta_mayor_mujer=?, adulto_mayor_hombre=?, mujer=?, hombre=?, ninas=?, ninos=? WHERE id=?";
             $stmt = $pdo->prepare($sql);
             $stmt->execute([
                 $d['nombre'], $d['descripcion'], $d['objetivo'],
                 $d['participantes'], $d['fecha'], $d['hora'] ?: null, $d['dia_semana'], $idBiblioteca,
                 $idEspacioCultural, $d['id_tipo_actividad'], (isset($d['estado']) ? $d['estado'] : ('pendiente')),
-                $d['responsable'] ?: null, $idNivel, $idArtista, $idComuna, $id
+                $d['responsable'] ?: null, $idNivel, $idArtista, $idComuna,
+                $d['expresiones_culturales'] !== '' ? $d['expresiones_culturales'] : null,
+                $d['organizacion_popular'] !== '' ? $d['organizacion_popular'] : null,
+                $d['requerimiento'] !== '' ? $d['requerimiento'] : null,
+                $d['impacto_comunicacional'] !== '' ? $d['impacto_comunicacional'] : null,
+                $d['observaciones'] !== '' ? $d['observaciones'] : null,
+                (int) $d['cerrada'],
+                (int) $d['adulta_mayor_mujer'], (int) $d['adulto_mayor_hombre'],
+                (int) $d['mujer'], (int) $d['hombre'], (int) $d['ninas'], (int) $d['ninos'],
+                $id
             ]);
 
             $pdo->commit();

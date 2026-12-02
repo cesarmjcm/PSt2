@@ -121,7 +121,7 @@ $artistas = $artistaModel->mostrarArtistas();
                                     </select>
                                 </fieldset>
 
-                                <fieldset id="campos-completa" class="hidden">
+                                <fieldset id="campos-completa" class="campos-completa hidden">
                                     <legend>Detalles de actividad completa</legend>
 
                                     <label for="plan-objetivo">Objetivo / enfoque</label>
@@ -144,6 +144,65 @@ $artistas = $artistaModel->mostrarArtistas();
                                             </option>
                                         <?php endforeach; ?>
                                     </select>
+                                </fieldset>
+
+                                <fieldset class="campos-completa hidden">
+                                    <legend>Información complementaria</legend>
+
+                                    <label for="plan-expresiones-culturales">Expresiones culturales</label>
+                                    <textarea id="plan-expresiones-culturales" name="expresiones_culturales"></textarea>
+
+                                    <label for="plan-organizacion-popular">Organización popular</label>
+                                    <input type="text" id="plan-organizacion-popular" name="organizacion_popular" maxlength="100">
+
+                                    <label for="plan-requerimiento">Requerimientos</label>
+                                    <textarea id="plan-requerimiento" name="requerimiento"></textarea>
+
+                                    <label for="plan-impacto-comunicacional">Impacto comunicacional</label>
+                                    <select id="plan-impacto-comunicacional" name="impacto_comunicacional">
+                                        <option value="">Seleccione una opción</option>
+                                        <option value="SI">Sí</option>
+                                        <option value="NO">No</option>
+                                    </select>
+
+                                    <label for="plan-observaciones">Observaciones</label>
+                                    <textarea id="plan-observaciones" name="observaciones"></textarea>
+
+                                    <label for="plan-cerrada">Actividad cerrada</label>
+                                    <select id="plan-cerrada" name="cerrada">
+                                        <option value="0" selected>No</option>
+                                        <option value="1">Sí</option>
+                                    </select>
+                                </fieldset>
+
+                                <fieldset class="campos-completa hidden">
+                                    <legend>Participantes por grupo</legend>
+                                    <div class="actividad-poblacion-grid">
+                                        <div>
+                                            <label for="plan-adulta-mayor-mujer">Mujeres adultas mayores</label>
+                                            <input type="number" id="plan-adulta-mayor-mujer" name="adulta_mayor_mujer" min="0" value="0">
+                                        </div>
+                                        <div>
+                                            <label for="plan-adulto-mayor-hombre">Hombres adultos mayores</label>
+                                            <input type="number" id="plan-adulto-mayor-hombre" name="adulto_mayor_hombre" min="0" value="0">
+                                        </div>
+                                        <div>
+                                            <label for="plan-mujer">Mujeres</label>
+                                            <input type="number" id="plan-mujer" name="mujer" min="0" value="0">
+                                        </div>
+                                        <div>
+                                            <label for="plan-hombre">Hombres</label>
+                                            <input type="number" id="plan-hombre" name="hombre" min="0" value="0">
+                                        </div>
+                                        <div>
+                                            <label for="plan-ninas">Niñas</label>
+                                            <input type="number" id="plan-ninas" name="ninas" min="0" value="0">
+                                        </div>
+                                        <div>
+                                            <label for="plan-ninos">Niños</label>
+                                            <input type="number" id="plan-ninos" name="ninos" min="0" value="0">
+                                        </div>
+                                    </div>
                                 </fieldset>
                             </fieldset>
 

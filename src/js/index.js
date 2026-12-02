@@ -59,6 +59,18 @@ document.addEventListener('DOMContentLoaded', () => {
         setValue('editar-objetivo', btn.dataset.objetivo);
         setValue('editar-artista', btn.dataset.idArtista);
         setValue('editar-participantes', btn.dataset.participantes);
+        setValue('editar-expresiones-culturales', btn.dataset.expresionesCulturales);
+        setValue('editar-organizacion-popular', btn.dataset.organizacionPopular);
+        setValue('editar-requerimiento', btn.dataset.requerimiento);
+        setValue('editar-impacto-comunicacional', btn.dataset.impactoComunicacional);
+        setValue('editar-observaciones', btn.dataset.observaciones);
+        setValue('editar-cerrada', btn.dataset.cerrada || '0');
+        setValue('editar-adulta-mayor-mujer', btn.dataset.adultaMayorMujer || '0');
+        setValue('editar-adulto-mayor-hombre', btn.dataset.adultoMayorHombre || '0');
+        setValue('editar-mujer', btn.dataset.mujer || '0');
+        setValue('editar-hombre', btn.dataset.hombre || '0');
+        setValue('editar-ninas', btn.dataset.ninas || '0');
+        setValue('editar-ninos', btn.dataset.ninos || '0');
         setValue('editar-fecha', btn.dataset.fecha);
         setValue('editar-hora', btn.dataset.hora);
         setValue('editar-dia', btn.dataset.dia);

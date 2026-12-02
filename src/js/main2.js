@@ -93,13 +93,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const tipoFormularioRadios = document.querySelectorAll('input[name="tipo_formulario"]');
-    const camposCompleta = document.getElementById('campos-completa');
+    const camposCompleta = document.querySelectorAll('.campos-completa');
 
     const toggleTipoFormulario = () => {
-        if (!camposCompleta) return;
+        if (camposCompleta.length === 0) return;
         const completaRadio = document.getElementById('tipo-formulario-completa');
         const show = completaRadio ? completaRadio.checked : false;
-        camposCompleta.classList.toggle('hidden', !show);
+        camposCompleta.forEach(campo => campo.classList.toggle('hidden', !show));
     };
 
     if (tipoFormularioRadios.length > 0) {

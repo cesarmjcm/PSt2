@@ -292,6 +292,12 @@ class ActividadController
         $participantes = intval((isset($_POST['participantes']) ? $_POST['participantes'] : ((isset($_POST['cantidadParticipantes']) ? $_POST['cantidadParticipantes'] : (0)))));
         $idArtistaRaw = trim((string) (isset($_POST['id_artista']) ? $_POST['id_artista'] : ''));
         $idArtista = $idArtistaRaw === '' ? 0 : (Validador::esEnteroPositivo($idArtistaRaw) ? (int) $idArtistaRaw : -1);
+        $camposPoblacion = ['adulta_mayor_mujer', 'adulto_mayor_hombre', 'mujer', 'hombre', 'ninas', 'ninos'];
+        $poblacion = [];
+        foreach ($camposPoblacion as $campoPoblacion) {
+            $valorPoblacion = trim((string) (isset($_POST[$campoPoblacion]) ? $_POST[$campoPoblacion] : '0'));
+            $poblacion[$campoPoblacion] = $valorPoblacion === '' ? 0 : $valorPoblacion;
+        }
 
         
         
@@ -332,6 +338,18 @@ class ActividadController
             'estado'               => $estado,
             'nivel_impacto'        => Validador::normalizarTexto((isset($_POST['nivel_impacto']) ? $_POST['nivel_impacto'] : ((isset($_POST['nivel__impacto']) ? $_POST['nivel__impacto'] : (''))))),
             'id_artista'           => $idArtista,
+            'expresiones_culturales' => Validador::normalizarTexto((isset($_POST['expresiones_culturales']) ? $_POST['expresiones_culturales'] : '')),
+            'organizacion_popular' => Validador::normalizarTexto((isset($_POST['organizacion_popular']) ? $_POST['organizacion_popular'] : '')),
+            'requerimiento' => Validador::normalizarTexto((isset($_POST['requerimiento']) ? $_POST['requerimiento'] : '')),
+            'impacto_comunicacional' => Validador::normalizarTexto((isset($_POST['impacto_comunicacional']) ? $_POST['impacto_comunicacional'] : '')),
+            'observaciones' => Validador::normalizarTexto((isset($_POST['observaciones']) ? $_POST['observaciones'] : '')),
+            'cerrada' => trim((string) (isset($_POST['cerrada']) ? $_POST['cerrada'] : '0')),
+            'adulta_mayor_mujer' => $poblacion['adulta_mayor_mujer'],
+            'adulto_mayor_hombre' => $poblacion['adulto_mayor_hombre'],
+            'mujer' => $poblacion['mujer'],
+            'hombre' => $poblacion['hombre'],
+            'ninas' => $poblacion['ninas'],
+            'ninos' => $poblacion['ninos'],
             'tipo_ubicacion'       => $tipoUbicacion,
             'id_biblioteca'        => $idBiblioteca,
             'municipio_id'         => intval((isset($_POST['municipio_id']) ? $_POST['municipio_id'] : ((isset($_POST['Municipio']) ? $_POST['Municipio'] : (0))))),

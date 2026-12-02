@@ -125,6 +125,65 @@ $artistas = $artistaModel->mostrarArtistas();
                                         <?php endforeach; ?>
                                     </select>
                                 </fieldset>
+
+                                <fieldset>
+                                    <legend>Información complementaria</legend>
+
+                                    <label for="editar-expresiones-culturales">Expresiones culturales</label>
+                                    <textarea id="editar-expresiones-culturales" name="expresiones_culturales"></textarea>
+
+                                    <label for="editar-organizacion-popular">Organización popular</label>
+                                    <input type="text" id="editar-organizacion-popular" name="organizacion_popular" maxlength="100">
+
+                                    <label for="editar-requerimiento">Requerimientos</label>
+                                    <textarea id="editar-requerimiento" name="requerimiento"></textarea>
+
+                                    <label for="editar-impacto-comunicacional">Impacto comunicacional</label>
+                                    <select id="editar-impacto-comunicacional" name="impacto_comunicacional">
+                                        <option value="">Seleccione una opción</option>
+                                        <option value="SI">Sí</option>
+                                        <option value="NO">No</option>
+                                    </select>
+
+                                    <label for="editar-observaciones">Observaciones</label>
+                                    <textarea id="editar-observaciones" name="observaciones"></textarea>
+
+                                    <label for="editar-cerrada">Actividad cerrada</label>
+                                    <select id="editar-cerrada" name="cerrada">
+                                        <option value="0">No</option>
+                                        <option value="1">Sí</option>
+                                    </select>
+                                </fieldset>
+
+                                <fieldset>
+                                    <legend>Participantes por grupo</legend>
+                                    <div class="actividad-poblacion-grid">
+                                        <div>
+                                            <label for="editar-adulta-mayor-mujer">Mujeres adultas mayores</label>
+                                            <input type="number" id="editar-adulta-mayor-mujer" name="adulta_mayor_mujer" min="0">
+                                        </div>
+                                        <div>
+                                            <label for="editar-adulto-mayor-hombre">Hombres adultos mayores</label>
+                                            <input type="number" id="editar-adulto-mayor-hombre" name="adulto_mayor_hombre" min="0">
+                                        </div>
+                                        <div>
+                                            <label for="editar-mujer">Mujeres</label>
+                                            <input type="number" id="editar-mujer" name="mujer" min="0">
+                                        </div>
+                                        <div>
+                                            <label for="editar-hombre">Hombres</label>
+                                            <input type="number" id="editar-hombre" name="hombre" min="0">
+                                        </div>
+                                        <div>
+                                            <label for="editar-ninas">Niñas</label>
+                                            <input type="number" id="editar-ninas" name="ninas" min="0">
+                                        </div>
+                                        <div>
+                                            <label for="editar-ninos">Niños</label>
+                                            <input type="number" id="editar-ninos" name="ninos" min="0">
+                                        </div>
+                                    </div>
+                                </fieldset>
                             </fieldset>
 
                             <fieldset class="planificacion-group">
@@ -387,6 +446,18 @@ $artistas = $artistaModel->mostrarArtistas();
             document.getElementById('editar-artista').value = (actividad.id_artista != null ? actividad.id_artista : '');
             window.seleccionarRangoParticipantes(document.getElementById('editar-participantes'), actividad.participantes);
             document.getElementById('editar-nivel-impacto').value = (actividad.nivel_impacto != null ? actividad.nivel_impacto : '');
+            document.getElementById('editar-expresiones-culturales').value = (actividad.expresiones_culturales != null ? actividad.expresiones_culturales : '');
+            document.getElementById('editar-organizacion-popular').value = (actividad.organizacion_popular != null ? actividad.organizacion_popular : '');
+            document.getElementById('editar-requerimiento').value = (actividad.requerimiento != null ? actividad.requerimiento : '');
+            document.getElementById('editar-impacto-comunicacional').value = (actividad.impacto_comunicacional != null ? actividad.impacto_comunicacional : '');
+            document.getElementById('editar-observaciones').value = (actividad.observaciones != null ? actividad.observaciones : '');
+            document.getElementById('editar-cerrada').value = (actividad.cerrada != null ? actividad.cerrada : '0');
+            document.getElementById('editar-adulta-mayor-mujer').value = (actividad.adulta_mayor_mujer != null ? actividad.adulta_mayor_mujer : '0');
+            document.getElementById('editar-adulto-mayor-hombre').value = (actividad.adulto_mayor_hombre != null ? actividad.adulto_mayor_hombre : '0');
+            document.getElementById('editar-mujer').value = (actividad.mujer != null ? actividad.mujer : '0');
+            document.getElementById('editar-hombre').value = (actividad.hombre != null ? actividad.hombre : '0');
+            document.getElementById('editar-ninas').value = (actividad.ninas != null ? actividad.ninas : '0');
+            document.getElementById('editar-ninos').value = (actividad.ninos != null ? actividad.ninos : '0');
             document.getElementById('editar-municipio').value = (actividad.municipio_id != null ? actividad.municipio_id : '');
             document.getElementById('editar-municipio').dispatchEvent(new Event('change'));
             document.getElementById('editar-parroquia').value = (actividad.parroquia != null ? actividad.parroquia : '');

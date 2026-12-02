@@ -20,6 +20,9 @@ try {
         $actividades = filtrarFilasPorBusqueda($actividades, $busqueda);
     }
     $actividades = filtrarFilasPorEstado($actividades, $filtroEstado);
+    usort($actividades, function (array $a, array $b) {
+        return (int) $b['id'] - (int) $a['id'];
+    });
     $totalActividades = count($actividades);
     $actividadesPorPagina = 10;
     $paginaActual = max(1, intval((isset($_GET['page']) ? $_GET['page'] : (1))));
@@ -195,6 +198,18 @@ try {
                                                 data-estado="<?php echo htmlspecialchars((isset($actividad['estado']) ? $actividad['estado'] : ('confirmada')), ENT_QUOTES, 'UTF-8'); ?>"
                                                 data-nivel-impacto="<?php echo htmlspecialchars((isset($actividad['nivel_impacto']) ? $actividad['nivel_impacto'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
                                                 data-id-artista="<?php echo htmlspecialchars((isset($actividad['id_artista']) ? $actividad['id_artista'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-expresiones-culturales="<?php echo htmlspecialchars((isset($actividad['expresiones_culturales']) ? $actividad['expresiones_culturales'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-organizacion-popular="<?php echo htmlspecialchars((isset($actividad['organizacion_popular']) ? $actividad['organizacion_popular'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-requerimiento="<?php echo htmlspecialchars((isset($actividad['requerimiento']) ? $actividad['requerimiento'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-impacto-comunicacional="<?php echo htmlspecialchars((isset($actividad['impacto_comunicacional']) ? $actividad['impacto_comunicacional'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-observaciones="<?php echo htmlspecialchars((isset($actividad['observaciones']) ? $actividad['observaciones'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-cerrada="<?php echo htmlspecialchars((string)((isset($actividad['cerrada']) ? $actividad['cerrada'] : (0))), ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-adulta-mayor-mujer="<?php echo htmlspecialchars((string)((isset($actividad['adulta_mayor_mujer']) ? $actividad['adulta_mayor_mujer'] : (0))), ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-adulto-mayor-hombre="<?php echo htmlspecialchars((string)((isset($actividad['adulto_mayor_hombre']) ? $actividad['adulto_mayor_hombre'] : (0))), ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-mujer="<?php echo htmlspecialchars((string)((isset($actividad['mujer']) ? $actividad['mujer'] : (0))), ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-hombre="<?php echo htmlspecialchars((string)((isset($actividad['hombre']) ? $actividad['hombre'] : (0))), ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-ninas="<?php echo htmlspecialchars((string)((isset($actividad['ninas']) ? $actividad['ninas'] : (0))), ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-ninos="<?php echo htmlspecialchars((string)((isset($actividad['ninos']) ? $actividad['ninos'] : (0))), ENT_QUOTES, 'UTF-8'); ?>"
                                                 data-municipio-id="<?php echo htmlspecialchars((isset($actividad['municipio_id']) ? $actividad['municipio_id'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
                                                 data-parroquia="<?php echo htmlspecialchars((isset($actividad['parroquia']) ? $actividad['parroquia'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
                                                 data-comuna="<?php echo htmlspecialchars((isset($actividad['comuna']) ? $actividad['comuna'] : ('')), ENT_QUOTES, 'UTF-8'); ?>"
@@ -237,6 +252,18 @@ try {
                                             <p><strong>Participantes:</strong> <?php echo htmlspecialchars((isset($actividad['participantes']) ? $actividad['participantes'] : ('0')), ENT_QUOTES, 'UTF-8'); ?></p>
                                             <p><strong>Nivel de impacto:</strong> <?php echo htmlspecialchars((isset($actividad['nivel_impacto']) ? $actividad['nivel_impacto'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>
                                             <p><strong>Artista:</strong> <?php echo htmlspecialchars((isset($actividad['artista']) ? $actividad['artista'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>
+                                            <p><strong>Expresiones culturales:</strong> <?php echo htmlspecialchars((isset($actividad['expresiones_culturales']) ? $actividad['expresiones_culturales'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>
+                                            <p><strong>Organización popular:</strong> <?php echo htmlspecialchars((isset($actividad['organizacion_popular']) ? $actividad['organizacion_popular'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>
+                                            <p><strong>Requerimientos:</strong> <?php echo htmlspecialchars((isset($actividad['requerimiento']) ? $actividad['requerimiento'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>
+                                            <p><strong>Impacto comunicacional:</strong> <?php echo htmlspecialchars((isset($actividad['impacto_comunicacional']) ? $actividad['impacto_comunicacional'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>
+                                            <p><strong>Observaciones:</strong> <?php echo htmlspecialchars((isset($actividad['observaciones']) ? $actividad['observaciones'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>
+                                            <p><strong>Actividad cerrada:</strong> <?php echo !empty($actividad['cerrada']) ? 'Sí' : 'No'; ?></p>
+                                            <p><strong>Mujeres adultas mayores:</strong> <?php echo htmlspecialchars((string)((isset($actividad['adulta_mayor_mujer']) ? $actividad['adulta_mayor_mujer'] : (0))), ENT_QUOTES, 'UTF-8'); ?></p>
+                                            <p><strong>Hombres adultos mayores:</strong> <?php echo htmlspecialchars((string)((isset($actividad['adulto_mayor_hombre']) ? $actividad['adulto_mayor_hombre'] : (0))), ENT_QUOTES, 'UTF-8'); ?></p>
+                                            <p><strong>Mujeres:</strong> <?php echo htmlspecialchars((string)((isset($actividad['mujer']) ? $actividad['mujer'] : (0))), ENT_QUOTES, 'UTF-8'); ?></p>
+                                            <p><strong>Hombres:</strong> <?php echo htmlspecialchars((string)((isset($actividad['hombre']) ? $actividad['hombre'] : (0))), ENT_QUOTES, 'UTF-8'); ?></p>
+                                            <p><strong>Niñas:</strong> <?php echo htmlspecialchars((string)((isset($actividad['ninas']) ? $actividad['ninas'] : (0))), ENT_QUOTES, 'UTF-8'); ?></p>
+                                            <p><strong>Niños:</strong> <?php echo htmlspecialchars((string)((isset($actividad['ninos']) ? $actividad['ninos'] : (0))), ENT_QUOTES, 'UTF-8'); ?></p>
                                             <p><strong>Municipio:</strong> <?php echo htmlspecialchars((isset($actividad['municipio']) ? $actividad['municipio'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>
                                             <p><strong>Parroquia:</strong> <?php echo htmlspecialchars((isset($actividad['parroquia']) ? $actividad['parroquia'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>
                                             <p><strong>Comuna:</strong> <?php echo htmlspecialchars((isset($actividad['comuna']) ? $actividad['comuna'] : ('')), ENT_QUOTES, 'UTF-8'); ?></p>
