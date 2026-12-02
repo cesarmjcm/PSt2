@@ -575,13 +575,15 @@ function generarReporteExcelAgenda(array $filas, $nombreArchivo)
             . '</dataValidation></dataValidations>';
     }
 
+    // Orden exigido por el esquema: pageMargins, pageSetup y despues drawing.
+    $hoja .= '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>'
+        . '<pageSetup orientation="landscape"/>';
+
     if ($tieneDibujo) {
         $hoja .= '<drawing r:id="rId1"/>';
     }
 
-    $hoja .= '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>'
-        . '<pageSetup orientation="landscape"/>'
-        . '</worksheet>';
+    $hoja .= '</worksheet>';
 
     // Textos compartidos
     $xmlTextos = '';
@@ -680,6 +682,7 @@ function generarReporteExcelAgenda(array $filas, $nombreArchivo)
             . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>'
             . '</Relationships>';
 
+        $extensionesImagen = array();
         foreach ($imagenes as $i => $img) {
             $rid = $i + 1;
             $relDrawing .= '<Relationship Id="rId' . $rid . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/' . $img['nombre'] . '"/>';
@@ -711,13 +714,15 @@ function generarReporteExcelAgenda(array $filas, $nombreArchivo)
                 . '</xdr:twoCellAnchor>';
 
             $archivosZip['xl/media/' . $img['nombre']] = $img['contenido'];
+            // Cada extension solo puede declararse una vez en [Content_Types].xml.
             if (strpos($img['nombre'], '.png') !== false) {
-                $defaultsExtra .= '<Default Extension="png" ContentType="image/png"/>';
+                $extensionesImagen['png'] = '<Default Extension="png" ContentType="image/png"/>';
             } else {
-                $defaultsExtra .= '<Default Extension="jpg" ContentType="image/jpeg"/>';
+                $extensionesImagen['jpg'] = '<Default Extension="jpg" ContentType="image/jpeg"/>';
             }
         }
         $relDrawing .= '</Relationships>';
+        $defaultsExtra .= implode('', $extensionesImagen);
 
         $drawingXml = $cabecera
             . '<xdr:wsDr xmlns:xdr="' . $nsDrawing . '" xmlns:a="' . $nsA . '">'
