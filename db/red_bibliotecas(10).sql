@@ -769,7 +769,7 @@ CREATE TABLE `solicitud` (
   `id_artista` int(10) DEFAULT NULL,
   `nombre_actividad` varchar(100) NOT NULL,
   `fecha_solicitud` date NOT NULL,
-  `fecha_registro` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `fecha_registro` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `hora_solicitud` time NOT NULL,
   `lugar` varchar(100) NOT NULL,
   `responsable` int(10) NOT NULL,
