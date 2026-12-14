@@ -316,10 +316,13 @@
     overflow-x: hidden;
 }
 
+.tabla__container--solicitudes .tabla-filtros--solicitudes {
+    margin: 0 0 12px;
+}
+
 .tabla__container--solicitudes .tabla-buscador--solicitudes {
     width: min(100%, 360px);
     min-width: min(100%, 240px);
-    margin: 0 0 12px;
 }
 
 .solicitudes-tabla {

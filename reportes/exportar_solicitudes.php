@@ -23,5 +23,6 @@ procesarReportePdf(
     ],
     'reporte_solicitudes',
     'landscape',
-    true
+    true,
+    'solicitud'
 );

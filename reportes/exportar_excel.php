@@ -143,6 +143,7 @@ $reportes = [
     'solicitud' => [
         'modelo' => 'solicitud.php', 'clase' => 'Solicitud', 'metodo' => 'mostrarSolicitudes', 'nombre' => 'reporte_solicitudes',
         'filtrar_biblioteca' => true,
+        'filtrar_estado' => 'solicitud',
         'columnas' => [
             ['etiqueta' => 'ID', 'clave' => 'id'],
             ['etiqueta' => 'Institución', 'clave' => 'institucion'],
@@ -170,6 +171,24 @@ $reportes = [
         ],
     ],
 ];
+
+$reportesConFormatoInstitucional = [
+    'municipio',
+    'parroquia',
+    'comuna',
+    'biblioteca',
+    'institucion',
+    'cargo',
+    'empleado',
+    'nv_act',
+    'espacio',
+    'tipo_actividad',
+    'artista',
+    'solicitud',
+];
+foreach ($reportesConFormatoInstitucional as $reporteInstitucional) {
+    $reportes[$reporteInstitucional]['formato'] = 'institucional';
+}
 
 $reporte = isset($_GET['reporte']) && is_string($_GET['reporte']) ? $_GET['reporte'] : '';
 if (!isset($reportes[$reporte])) {

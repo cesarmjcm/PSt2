@@ -96,6 +96,239 @@ function generarReporteExcelCsv(array $columnas, array $filas, $nombreArchivo)
     fclose($salida);
 }
 
+function generarReporteExcelInstitucional(array $columnas, array $filas, $nombreArchivo, $titulo)
+{
+    if ($columnas === []) {
+        throw new RuntimeException('El reporte debe tener al menos una columna.');
+    }
+
+    $fechaActual = new DateTimeImmutable('now', new DateTimeZone('America/Caracas'));
+    $totalColumnas = count($columnas);
+    $ultimaColumna = letraColumnaExcel($totalColumnas);
+    $ultimaFila = 9 + max(count($filas), 1) - 1;
+    $textos = array();
+    $indices = array();
+    $referencias = 0;
+    $filasXml = '';
+    $anchosColumnasPx = array();
+    $anchoTotalPx = 0;
+    foreach ($columnas as $columna) {
+        $ancho = isset($columna['ancho']) ? max(12, min(40, (float) $columna['ancho'] / 5.25)) : 24;
+        $anchosColumnasPx[] = $ancho * 7 + 5;
+        $anchoTotalPx += $ancho * 7 + 5;
+    }
+    $altoBannerPx = $anchoTotalPx * 115 / 1524;
+    $altoFilaBannerPt = $altoBannerPx * 72 / 96 / 3;
+    for ($numeroFila = 1; $numeroFila <= 3; $numeroFila++) {
+        $filasXml .= '<row r="' . $numeroFila . '" ht="' . round($altoFilaBannerPt, 2) . '" customHeight="1"/>';
+    }
+    $filasXml .= '<row r="4" ht="8" customHeight="1"/>';
+
+    $metadatos = array(
+        5 => strtoupper($titulo),
+        6 => 'Generado el ' . $fechaActual->format('d/m/Y h:i A'),
+        7 => 'Total de registros: ' . count($filas),
+    );
+    foreach ($metadatos as $numeroFila => $texto) {
+        $indices[$texto] = count($textos);
+        $textos[] = $texto;
+        $referencias++;
+        $filasXml .= '<row r="' . $numeroFila . '" ht="' . ($numeroFila === 5 ? 24 : 20) . '" customHeight="1"><c r="A' . $numeroFila . '" s="' . ($numeroFila === 5 ? 5 : 6) . '" t="s"><v>' . $indices[$texto] . '</v></c></row>';
+    }
+    $filasXml .= '<row r="8" ht="28" customHeight="1">';
+    foreach ($columnas as $indice => $columna) {
+        $texto = (string) $columna['etiqueta'];
+        if (!isset($indices[$texto])) {
+            $indices[$texto] = count($textos);
+            $textos[] = $texto;
+        }
+        $referencias++;
+        $filasXml .= '<c r="' . letraColumnaExcel($indice + 1) . '8" s="1" t="s"><v>' . $indices[$texto] . '</v></c>';
+    }
+    $filasXml .= '</row>';
+
+    if ($filas === []) {
+        $filasXml .= '<row r="9" ht="24" customHeight="1">';
+        for ($indice = 1; $indice <= $totalColumnas; $indice++) {
+            $filasXml .= '<c r="' . letraColumnaExcel($indice) . '9" s="2"/>';
+        }
+        $filasXml .= '</row>';
+    } else {
+        foreach ($filas as $indiceFila => $fila) {
+            $numeroFila = $indiceFila + 9;
+            $filasXml .= '<row r="' . $numeroFila . '" ht="24" customHeight="1">';
+            foreach ($columnas as $indiceColumna => $columna) {
+                $texto = valorColumnaExcel($fila, $columna);
+                $referencia = letraColumnaExcel($indiceColumna + 1) . $numeroFila;
+                if ($texto === '') {
+                    $filasXml .= '<c r="' . $referencia . '" s="2"/>';
+                    continue;
+                }
+                $texto = (string) $texto;
+                if (!isset($indices[$texto])) {
+                    $indices[$texto] = count($textos);
+                    $textos[] = $texto;
+                }
+                $referencias++;
+                $filasXml .= '<c r="' . $referencia . '" s="2" t="s"><v>' . $indices[$texto] . '</v></c>';
+            }
+            $filasXml .= '</row>';
+        }
+    }
+
+    $cabecera = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n";
+    $nsPrincipal = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    $nsDrawing = 'http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing';
+    $nsA = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+    $nsR = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    $nsPkgRel = 'http://schemas.openxmlformats.org/package/2006/relationships';
+    $imagenes = obtenerImagenesMembreteExcel();
+    $posicionColumna = static function ($x) use ($anchosColumnasPx, $totalColumnas) {
+        $anchoAcumulado = 0;
+        foreach ($anchosColumnasPx as $indice => $anchoColumnaPx) {
+            if ($x < $anchoAcumulado + $anchoColumnaPx) {
+                return array(
+                    'col' => $indice,
+                    'off' => (int) round(($x - $anchoAcumulado) * 9525),
+                );
+            }
+            $anchoAcumulado += $anchoColumnaPx;
+        }
+        return array('col' => $totalColumnas, 'off' => 0);
+    };
+    $posicionFila = static function ($y) use ($altoBannerPx) {
+        $altoFilaPx = $altoBannerPx / 3;
+        $fila = (int) floor($y / $altoFilaPx);
+        $fila = min(2, max(0, $fila));
+        return array(
+            'row' => $fila,
+            'off' => (int) round(($y - $fila * $altoFilaPx) * 9525),
+        );
+    };
+    if (count($imagenes) > 1) {
+        $imagenes[0]['toCol'] = $totalColumnas;
+        $imagenes[0]['toColOff'] = 0;
+
+        $culturaDesde = $anchoTotalPx * 3166611 / 6969759;
+        $culturaHasta = $culturaDesde + $anchoTotalPx * 865632 / 6969759;
+        $posicionCulturaDesde = $posicionColumna($culturaDesde);
+        $posicionCulturaHasta = $posicionColumna($culturaHasta);
+        $culturaDesdeY = $altoBannerPx * 6095 / 528955;
+        $culturaHastaY = $altoBannerPx * (6095 + 281940) / 528955;
+        $posicionCulturaDesdeY = $posicionFila($culturaDesdeY);
+        $posicionCulturaHastaY = $posicionFila($culturaHastaY);
+        $imagenes[1]['fromCol'] = $posicionCulturaDesde['col'];
+        $imagenes[1]['fromColOff'] = $posicionCulturaDesde['off'];
+        $imagenes[1]['toCol'] = $posicionCulturaHasta['col'];
+        $imagenes[1]['toColOff'] = $posicionCulturaHasta['off'];
+        $imagenes[1]['fromRow'] = $posicionCulturaDesdeY['row'];
+        $imagenes[1]['fromRowOff'] = $posicionCulturaDesdeY['off'];
+        $imagenes[1]['toRow'] = $posicionCulturaHastaY['row'];
+        $imagenes[1]['toRowOff'] = $posicionCulturaHastaY['off'];
+    }
+    $tieneDibujo = count($imagenes) > 0;
+    $anchos = '';
+    foreach ($columnas as $indice => $columna) {
+        $ancho = isset($columna['ancho']) ? max(12, min(40, (float) $columna['ancho'] / 5.25)) : 24;
+        $numero = $indice + 1;
+        $anchos .= '<col min="' . $numero . '" max="' . $numero . '" width="' . round($ancho, 2) . '" customWidth="1"/>';
+    }
+
+    $hoja = $cabecera
+        . '<worksheet xmlns="' . $nsPrincipal . '" xmlns:r="' . $nsR . '">'
+        . '<dimension ref="A1:' . $ultimaColumna . $ultimaFila . '"/>'
+        . '<sheetViews><sheetView workbookViewId="0"><pane ySplit="8" topLeftCell="A9" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A9" sqref="A9"/></sheetView></sheetViews>'
+        . '<sheetFormatPr defaultRowHeight="15"/>'
+        . '<cols>' . $anchos . '</cols>'
+        . '<sheetData>' . $filasXml . '</sheetData>'
+        . '<autoFilter ref="A8:' . $ultimaColumna . $ultimaFila . '"/>'
+        . '<mergeCells count="3"><mergeCell ref="A5:' . $ultimaColumna . '5"/><mergeCell ref="A6:' . $ultimaColumna . '6"/><mergeCell ref="A7:' . $ultimaColumna . '7"/></mergeCells>'
+        . '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>'
+        . '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
+        . ($tieneDibujo ? '<drawing r:id="rId1"/>' : '')
+        . '</worksheet>';
+
+    $xmlTextos = '';
+    foreach ($textos as $texto) {
+        $xmlTextos .= '<si><t xml:space="preserve">' . textoXmlExcel($texto) . '</t></si>';
+    }
+    $compartidos = $cabecera . '<sst xmlns="' . $nsPrincipal . '" count="' . $referencias . '" uniqueCount="' . count($textos) . '">' . $xmlTextos . '</sst>';
+    $estilos = $cabecera
+        . '<styleSheet xmlns="' . $nsPrincipal . '">'
+        . '<fonts count="4"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF62708F"/><name val="Calibri"/></font></fonts>'
+        . '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF25346B"/><bgColor indexed="64"/></patternFill></fill></fills>'
+        . '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD8E1F3"/></left><right style="thin"><color rgb="FFD8E1F3"/></right><top style="thin"><color rgb="FFD8E1F3"/></top><bottom style="thin"><color rgb="FFD8E1F3"/></bottom><diagonal/></border></borders>'
+        . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+        . '<cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+        . '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+        . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
+        . '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+        . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+        . '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+        . '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+        . '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    $libro = $cabecera . '<workbook xmlns="' . $nsPrincipal . '" xmlns:r="' . $nsR . '"><bookViews><workbookView/></bookViews><sheets><sheet name="Reporte" sheetId="1" r:id="rId1"/></sheets></workbook>';
+    $relLibro = $cabecera . '<Relationships xmlns="' . $nsPkgRel . '">'
+        . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+        . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+        . '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>'
+        . '</Relationships>';
+    $relRaiz = $cabecera . '<Relationships xmlns="' . $nsPkgRel . '"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+    $archivosZip = array(
+        '_rels/.rels' => $relRaiz,
+        'xl/workbook.xml' => $libro,
+        'xl/_rels/workbook.xml.rels' => $relLibro,
+        'xl/worksheets/sheet1.xml' => $hoja,
+        'xl/styles.xml' => $estilos,
+        'xl/sharedStrings.xml' => $compartidos,
+    );
+    $overridesExtra = '';
+    $defaultsExtra = '';
+
+    if ($tieneDibujo) {
+        $anchors = '';
+        $relDrawing = $cabecera . '<Relationships xmlns="' . $nsPkgRel . '">';
+        $relSheet = $cabecera . '<Relationships xmlns="' . $nsPkgRel . '"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>';
+        $extensiones = array();
+        foreach ($imagenes as $indice => $imagen) {
+            $rid = $indice + 1;
+            $relDrawing .= '<Relationship Id="rId' . $rid . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/' . $imagen['nombre'] . '"/>';
+            $anchors .= '<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>' . (int) $imagen['fromCol'] . '</xdr:col><xdr:colOff>' . (int) $imagen['fromColOff'] . '</xdr:colOff><xdr:row>' . (int) $imagen['fromRow'] . '</xdr:row><xdr:rowOff>' . (int) $imagen['fromRowOff'] . '</xdr:rowOff></xdr:from>'
+                . '<xdr:to><xdr:col>' . (int) $imagen['toCol'] . '</xdr:col><xdr:colOff>' . (int) $imagen['toColOff'] . '</xdr:colOff><xdr:row>' . (int) $imagen['toRow'] . '</xdr:row><xdr:rowOff>' . (int) $imagen['toRowOff'] . '</xdr:rowOff></xdr:to>'
+                . '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="' . ($rid + 1) . '" name="Membrete' . $rid . '"/><xdr:cNvPicPr><a:picLocks noChangeAspect="0"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip xmlns:r="' . $nsR . '" r:embed="rId' . $rid . '"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:twoCellAnchor>';
+            $archivosZip['xl/media/' . $imagen['nombre']] = $imagen['contenido'];
+            $extension = strpos($imagen['nombre'], '.png') !== false ? 'png' : 'jpg';
+            $tipo = $extension === 'png' ? 'image/png' : 'image/jpeg';
+            $extensiones[$extension] = '<Default Extension="' . $extension . '" ContentType="' . $tipo . '"/>';
+        }
+        $relDrawing .= '</Relationships>';
+        $archivosZip['xl/drawings/drawing1.xml'] = $cabecera . '<xdr:wsDr xmlns:xdr="' . $nsDrawing . '" xmlns:a="' . $nsA . '">' . $anchors . '</xdr:wsDr>';
+        $archivosZip['xl/drawings/_rels/drawing1.xml.rels'] = $relDrawing;
+        $archivosZip['xl/worksheets/_rels/sheet1.xml.rels'] = $relSheet;
+        $overridesExtra = '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>';
+        $defaultsExtra = implode('', $extensiones);
+    }
+
+    $archivosZip['[Content_Types].xml'] = $cabecera
+        . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        . '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+        . $defaultsExtra
+        . '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        . '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        . '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+        . '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>'
+        . $overridesExtra . '</Types>';
+
+    $contenido = crearZipExcel($archivosZip);
+    $nombre = $nombreArchivo . '_' . $fechaActual->format('Ymd_His') . '.xlsx';
+    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    header('Content-Disposition: attachment; filename="' . $nombre . '"');
+    header('Content-Length: ' . strlen($contenido));
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+    echo $contenido;
+}
+
 /*
  * ------------------------------------------------------------------
  *  FORMATO "AGENDA CULTURAL" (planilla oficial Instituto de la Cultura)
@@ -419,6 +652,16 @@ function generarReporteExcelAgenda(array $filas, $nombreArchivo)
     $totalColumnas = count($columnas); // 33 columnas (A-AG)
     $totalFilasDatos = count($filas);
     $ultimaLetra = letraColumnaExcel($totalColumnas);
+    $anchosColumnasPx = array();
+    $anchoBannerPx = 0;
+    foreach ($columnas as $indice => $columna) {
+        $anchosColumnasPx[] = $columna['ancho'] / 5.25 * 7 + 5;
+        if ($indice < 14) {
+            $anchoBannerPx += $columna['ancho'] / 5.25 * 7 + 5;
+        }
+    }
+    $altoBannerPx = $anchoBannerPx * 115 / 1524;
+    $altoFilaMembretePt = $altoBannerPx * 72 / 96 / 3;
 
     // Filas de encabezado institucional: 1-6, encabezados de columnas: 7, datos desde 8
     $filaEncabezadoCol = 7;
@@ -435,23 +678,9 @@ function generarReporteExcelAgenda(array $filas, $nombreArchivo)
 
     $filasXml = '';
 
-    // ---- Filas 1-3: titulos institucionales (la imagen del membrete se dibuja encima) ----
-    $titulosInst = array(
-        1 => 'REPÚBLICA BOLIVARIANA DE VENEZUELA',
-        2 => 'GOBIERNO BOLIVARIANO DEL ESTADO YARACUY',
-        3 => 'INSTITUTO DE LA CULTURA DEL ESTADO YARACUY',
-    );
-    foreach ($titulosInst as $r => $txt) {
-        $txt = (string) $txt;
-        if (!isset($indiceTextos[$txt])) {
-            $indiceTextos[$txt] = count($textos);
-            $textos[] = $txt;
-        }
-        $idx = $indiceTextos[$txt];
-        $totalReferencias++;
-        $filasXml .= '<row r="' . $r . '" ht="18" customHeight="1">';
-        $filasXml .= '<c r="A' . $r . '" s="4" t="s"><v>' . $idx . '</v></c>';
-        $filasXml .= '</row>';
+    // Las filas del membrete quedan vacías; las imágenes contienen los textos institucionales.
+    for ($r = 1; $r <= 3; $r++) {
+        $filasXml .= '<row r="' . $r . '" ht="' . round($altoFilaMembretePt, 2) . '" customHeight="1"/>';
     }
 
     // Fila 4 vacia (separacion)
@@ -574,12 +803,52 @@ function generarReporteExcelAgenda(array $filas, $nombreArchivo)
 
     // Imagenes del membrete
     $imagenes = obtenerImagenesMembreteExcel();
+    $posicionColumna = static function ($x) use ($anchosColumnasPx, $totalColumnas) {
+        $anchoAcumulado = 0;
+        foreach ($anchosColumnasPx as $indice => $anchoColumnaPx) {
+            if ($x < $anchoAcumulado + $anchoColumnaPx) {
+                return array(
+                    'col' => $indice,
+                    'off' => (int) round(($x - $anchoAcumulado) * 9525),
+                );
+            }
+            $anchoAcumulado += $anchoColumnaPx;
+        }
+        return array('col' => $totalColumnas, 'off' => 0);
+    };
+    $posicionFila = static function ($y) use ($altoBannerPx) {
+        $altoFilaPx = $altoBannerPx / 3;
+        $fila = (int) floor($y / $altoFilaPx);
+        $fila = min(2, max(0, $fila));
+        return array(
+            'row' => $fila,
+            'off' => (int) round(($y - $fila * $altoFilaPx) * 9525),
+        );
+    };
+    if (count($imagenes) > 1) {
+        $culturaDesde = $anchoBannerPx * 3166611 / 6969759;
+        $culturaHasta = $culturaDesde + $anchoBannerPx * 865632 / 6969759;
+        $posicionCulturaDesde = $posicionColumna($culturaDesde);
+        $posicionCulturaHasta = $posicionColumna($culturaHasta);
+        $culturaDesdeY = $altoBannerPx * 6095 / 528955;
+        $culturaHastaY = $altoBannerPx * (6095 + 281940) / 528955;
+        $posicionCulturaDesdeY = $posicionFila($culturaDesdeY);
+        $posicionCulturaHastaY = $posicionFila($culturaHastaY);
+        $imagenes[1]['fromCol'] = $posicionCulturaDesde['col'];
+        $imagenes[1]['fromColOff'] = $posicionCulturaDesde['off'];
+        $imagenes[1]['toCol'] = $posicionCulturaHasta['col'];
+        $imagenes[1]['toColOff'] = $posicionCulturaHasta['off'];
+        $imagenes[1]['fromRow'] = $posicionCulturaDesdeY['row'];
+        $imagenes[1]['fromRowOff'] = $posicionCulturaDesdeY['off'];
+        $imagenes[1]['toRow'] = $posicionCulturaHastaY['row'];
+        $imagenes[1]['toRowOff'] = $posicionCulturaHastaY['off'];
+    }
     $tieneDibujo = count($imagenes) > 0;
 
     $hoja = $cabecera
         . '<worksheet xmlns="' . $nsPrincipal . '" xmlns:r="' . $nsR . '">'
         . '<dimension ref="A1:' . $ultimaLetra . $ultimaFilaDatos . '"/>'
-        . '<sheetViews><sheetView workbookViewId="0" tabSelected="1"><pane ySplit="7" topLeftCell="A8" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+        . '<sheetViews><sheetView workbookViewId="0" tabSelected="1"><pane ySplit="7" topLeftCell="A8" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A8" sqref="A8"/></sheetView></sheetViews>'
         . '<sheetFormatPr defaultRowHeight="15"/>'
         . '<cols>' . $cols . '</cols>'
         . '<sheetData>' . $filasXml . '</sheetData>'
@@ -822,10 +1091,16 @@ function procesarReporteExcel(array $configuracion)
             : $modelo->{$configuracion['metodo']}();
         $filas = filtrarFilasPorBusqueda($filas, trim((string) ((isset($_GET['q']) ? $_GET['q'] : ('')))));
         if (!empty($configuracion['filtrar_estado'])) {
-            $filas = filtrarFilasPorEstado($filas, obtenerFiltroEstadoActividad());
+            $tipoFiltroEstado = $configuracion['filtrar_estado'] === true ? 'actividad' : $configuracion['filtrar_estado'];
+            $filas = filtrarFilasPorEstado($filas, obtenerFiltroEstadoReporte($tipoFiltroEstado));
         }
         if (isset($configuracion['formato']) && $configuracion['formato'] === 'agenda') {
             generarReporteExcelAgenda($filas, $configuracion['nombre']);
+        } elseif (isset($configuracion['formato']) && $configuracion['formato'] === 'institucional') {
+            $titulo = isset($configuracion['titulo'])
+                ? $configuracion['titulo']
+                : 'Reporte de ' . str_replace('_', ' ', preg_replace('/^reporte_/', '', $configuracion['nombre']));
+            generarReporteExcelInstitucional($configuracion['columnas'], $filas, $configuracion['nombre'], $titulo);
         } else {
             generarReporteExcelCsv($configuracion['columnas'], $filas, $configuracion['nombre']);
         }

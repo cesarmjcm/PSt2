@@ -49,7 +49,8 @@ function procesarReportePdf($archivoModelo, $clase, $metodo, $titulo, array $col
             : $modelo->{$metodo}();
         $filas = filtrarFilasReportePdf($filas, $busqueda);
         if ($filtrarEstado) {
-            $filas = filtrarFilasPorEstado($filas, obtenerFiltroEstadoActividad());
+            $tipoFiltroEstado = $filtrarEstado === true ? 'actividad' : $filtrarEstado;
+            $filas = filtrarFilasPorEstado($filas, obtenerFiltroEstadoReporte($tipoFiltroEstado));
         }
 
         generarReportePdf(
@@ -170,7 +171,7 @@ function membreteReportePdf($orientacion = 'portrait')
     $escala = $ancho / 548.8;
 
     $alto = $ancho * 115 / 1524;                  // banner: 1524 x 115 px
-    $culturaIzq = $ancho * 2991611 / 6969759;     // posición del logo "Cultura" dentro del banner
+    $culturaIzq = $ancho * 3166611 / 6969759;     // deja el logo a la derecha del separador vertical
     $culturaTop = $ancho * 6095 / 6969759;
     $culturaAncho = $ancho * 865632 / 6969759;
     $culturaAlto = $ancho * 281940 / 6969759;

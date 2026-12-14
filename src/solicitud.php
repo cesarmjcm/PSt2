@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../include/guardian.php';
+require_once __DIR__ . '/../helpers/busqueda.php';
 require_once __DIR__ . '/../modelos/artista.php';
 require_once __DIR__ . '/../modelos/biblioteca.php';
 require_once __DIR__ . '/../modelos/parroquia.php';
@@ -20,6 +21,8 @@ if ($idBibliotecaSesion > 0) {
 }
 $artistas = (new Artista())->mostrarArtistas();
 $parroquias = (new Parroquia())->mostrarParroquias();
+$filtroEstadoSolicitud = obtenerFiltroEstadoSolicitud();
+$estadosFiltroSolicitud = estadosSolicitudFiltro();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -55,16 +58,27 @@ $parroquias = (new Parroquia())->mostrarParroquias();
 
                 <div id="alertBox" class="maestro__alert maestro__alert--oculto" style="min-height: 2.75em; margin: 0 0 12px; box-sizing: border-box; visibility: hidden;"></div>
 
-                <form class="tabla-buscador tabla-buscador--solicitudes" id="buscarSolicitudesForm" role="search">
-                    <label class="sr-only" for="buscarSolicitudes">Buscar solicitud</label>
-                    <i class="fas fa-search" aria-hidden="true"></i>
-                    <input type="search"
-                           id="buscarSolicitudes"
-                           placeholder="Buscar solicitud..."
-                           autocomplete="off">
-                    <button type="button" class="tabla-buscador__limpiar" id="limpiarBusquedaSolicitud" title="Limpiar búsqueda" aria-label="Limpiar búsqueda" hidden>
-                        <i class="fas fa-times"></i>
-                    </button>
+                <form class="tabla-filtros tabla-filtros--solicitudes" id="buscarSolicitudesForm" role="search">
+                    <label class="sr-only" for="filtroEstadoSolicitud">Filtrar por estado</label>
+                    <select id="filtroEstadoSolicitud" class="tabla-filtro-estado">
+                        <option value="">Todos los estados</option>
+                        <?php foreach ($estadosFiltroSolicitud as $valorEstado => $etiquetaEstado): ?>
+                            <option value="<?= htmlspecialchars($valorEstado, ENT_QUOTES, 'UTF-8') ?>"<?= $filtroEstadoSolicitud === $valorEstado ? ' selected' : '' ?>>
+                                <?= htmlspecialchars($etiquetaEstado, ENT_QUOTES, 'UTF-8') ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <div class="tabla-buscador tabla-buscador--solicitudes">
+                        <label class="sr-only" for="buscarSolicitudes">Buscar solicitud</label>
+                        <i class="fas fa-search" aria-hidden="true"></i>
+                        <input type="search"
+                               id="buscarSolicitudes"
+                               placeholder="Buscar solicitud..."
+                               autocomplete="off">
+                        <button type="button" class="tabla-buscador__limpiar" id="limpiarBusquedaSolicitud" title="Limpiar búsqueda" aria-label="Limpiar búsqueda" hidden>
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
                 </form>
 
                 <table class="tabla-planificacion solicitudes-tabla<?= $puedeEditarSolicitudes ? ' solicitudes-tabla--admin' : '' ?>" id="tablaSolicitudes">
@@ -222,6 +236,7 @@ $parroquias = (new Parroquia())->mostrarParroquias();
         const btnExportarExcelSolicitudes = document.getElementById('btnExportarExcelSolicitudes');
         const buscarSolicitudesForm = document.getElementById('buscarSolicitudesForm');
         const buscarSolicitudes = document.getElementById('buscarSolicitudes');
+        const filtroEstadoSolicitud = document.getElementById('filtroEstadoSolicitud');
         const limpiarBusquedaSolicitud = document.getElementById('limpiarBusquedaSolicitud');
         const campoUbicacion = document.getElementById('campo_ubicacion');
         const campoEmpleado = document.getElementById('campo_empleado');
@@ -250,9 +265,10 @@ $parroquias = (new Parroquia())->mostrarParroquias();
 
         function solicitudesFiltradas() {
             const termino = normalizarTexto(buscarSolicitudes.value.trim());
-            if (!termino) return solicitudesCargadas;
+            const estado = filtroEstadoSolicitud.value;
             return solicitudesCargadas.filter(solicitud =>
-                normalizarTexto(Object.values(solicitud).join(' ')).includes(termino)
+                (!estado || String(solicitud.estado || '').toLowerCase() === estado) &&
+                (!termino || normalizarTexto(Object.values(solicitud).join(' ')).includes(termino))
             );
         }
 
@@ -580,6 +596,10 @@ $parroquias = (new Parroquia())->mostrarParroquias();
             limpiarBusquedaSolicitud.hidden = !buscarSolicitudes.value.trim();
             renderTabla();
         });
+        filtroEstadoSolicitud.addEventListener('change', () => {
+            paginaActual = 1;
+            renderTabla();
+        });
         limpiarBusquedaSolicitud.addEventListener('click', () => {
             buscarSolicitudes.value = '';
             limpiarBusquedaSolicitud.hidden = true;
@@ -700,8 +720,11 @@ $parroquias = (new Parroquia())->mostrarParroquias();
         btnNuevaSolicitud.addEventListener('click', abrirModalNuevo);
         btnExportarSolicitudes.addEventListener('click', () => {
             const termino = buscarSolicitudes.value.trim();
-            const urlReporte = '../reportes/exportar_solicitudes.php' +
-                (termino ? '?q=' + encodeURIComponent(termino) : '');
+            const parametros = new URLSearchParams();
+            if (termino) parametros.set('q', termino);
+            if (filtroEstadoSolicitud.value) parametros.set('estado', filtroEstadoSolicitud.value);
+            const query = parametros.toString();
+            const urlReporte = '../reportes/exportar_solicitudes.php' + (query ? '?' + query : '');
             abrirReportePdf(
                 urlReporte,
                 'Reporte de solicitudes',
@@ -711,8 +734,11 @@ $parroquias = (new Parroquia())->mostrarParroquias();
         });
         btnExportarExcelSolicitudes.addEventListener('click', () => {
             const termino = buscarSolicitudes.value.trim();
+            const parametros = new URLSearchParams();
+            if (termino) parametros.set('q', termino);
+            if (filtroEstadoSolicitud.value) parametros.set('estado', filtroEstadoSolicitud.value);
             const urlReporte = '../reportes/exportar_excel.php?reporte=solicitud' +
-                (termino ? '&q=' + encodeURIComponent(termino) : '');
+                (parametros.toString() ? '&' + parametros.toString() : '');
             abrirReporteExcel(urlReporte, 'Reporte de solicitudes', btnExportarExcelSolicitudes, mostrarAlerta);
         });
         modalClose.addEventListener('click', cerrarModal);

@@ -63,6 +63,30 @@ function obtenerFiltroEstadoActividad()
     return isset($validos[$estado]) ? $estado : '';
 }
 
+function estadosSolicitudFiltro()
+{
+    return array(
+        'pendiente' => 'Pendiente',
+        'aprobada' => 'Aprobada',
+        'rechazada' => 'Rechazada',
+        'cancelada' => 'Cancelada',
+    );
+}
+
+function obtenerFiltroEstadoSolicitud()
+{
+    $estado = isset($_GET['estado']) && is_string($_GET['estado']) ? strtolower(trim($_GET['estado'])) : '';
+    $validos = estadosSolicitudFiltro();
+    return isset($validos[$estado]) ? $estado : '';
+}
+
+function obtenerFiltroEstadoReporte($tipo)
+{
+    return $tipo === 'solicitud'
+        ? obtenerFiltroEstadoSolicitud()
+        : obtenerFiltroEstadoActividad();
+}
+
 // Deja solo las filas cuyo campo "estado" coincide con el estado indicado.
 function filtrarFilasPorEstado(array $filas, $estado)
 {
